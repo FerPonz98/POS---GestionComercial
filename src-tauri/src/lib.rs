@@ -25,6 +25,14 @@ pub fn run() {
             database::obtener_configuracion_negocio,
             database::guardar_configuracion_negocio,
 
+            // Usuario actual / sesión
+            database::obtener_usuario_actual,
+
+            // Inventario base
+            database::listar_inventario_items,
+            database::guardar_inventario_item,
+            database::desactivar_inventario_item,
+
             // Categorías
             database::listar_categorias,
             database::crear_categoria,

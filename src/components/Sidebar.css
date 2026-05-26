@@ -1,22 +1,49 @@
+/* ===================================================== */
+/* SIDEBAR POS - LIMPIO, REDUCIBLE Y CON ICONOS LINEALES */
+/* ===================================================== */
+
 .pos-sidebar {
+  --sidebar-bg: var(--pos-color-menu, #0f172a);
+  --sidebar-primary: var(--pos-color-principal, #2563eb);
+  --sidebar-text: var(--pos-color-texto, #ffffff);
+  --sidebar-item: var(--pos-color-menu-item, rgba(255, 255, 255, 0.08));
+
   width: 260px;
   min-width: 260px;
   max-width: 260px;
   height: 100vh;
   min-height: 100vh;
-  padding: 24px 18px;
-  background: var(--pos-color-menu, #0f172a);
-  color: var(--pos-color-texto, #ffffff);
+  padding: 22px 16px;
+  background: var(--sidebar-bg);
+  color: var(--sidebar-text);
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 24px;
   overflow-y: auto;
   overflow-x: hidden;
-  border-right: 1px solid rgba(148, 163, 184, 0.14);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 18px 0 45px rgba(15, 23, 42, 0.16);
+  transition:
+    width 0.24s ease,
+    min-width 0.24s ease,
+    max-width 0.24s ease,
+    padding 0.24s ease;
 }
 
+.pos-sidebar.reducido {
+  width: 82px;
+  min-width: 82px;
+  max-width: 82px;
+  padding: 22px 12px;
+  align-items: center;
+}
+
+/* ===================================================== */
+/* SCROLL */
+/* ===================================================== */
+
 .pos-sidebar::-webkit-scrollbar {
-  width: 6px;
+  width: 5px;
 }
 
 .pos-sidebar::-webkit-scrollbar-track {
@@ -24,149 +51,451 @@
 }
 
 .pos-sidebar::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.35);
+  background: rgba(255, 255, 255, 0.24);
   border-radius: 999px;
 }
 
+/* ===================================================== */
+/* BRAND */
+/* ===================================================== */
+
 .pos-sidebar-brand {
+  width: 100%;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 12px;
-  width: 100%;
-  min-width: 0;
+  position: relative;
+}
+
+.pos-sidebar.reducido .pos-sidebar-brand {
+  justify-content: center;
 }
 
 .pos-sidebar-logo {
-  width: 48px;
-  height: 48px;
-  min-width: 48px;
+  width: 46px;
+  height: 46px;
+  min-width: 46px;
+  max-width: 46px;
+  border-radius: 16px;
   display: grid;
   place-items: center;
-  border-radius: 15px;
-  background: var(--pos-color-principal, #2563eb);
-  color: var(--pos-color-texto, #ffffff);
-  font-size: 14px;
-  font-weight: 900;
-  box-shadow: 0 14px 28px rgba(37, 99, 235, 0.24);
   overflow: hidden;
+  background: var(--sidebar-primary);
+  color: var(--sidebar-text);
+  box-shadow: 0 14px 28px
+    color-mix(in srgb, var(--sidebar-primary) 32%, transparent);
 }
 
 .pos-sidebar-logo img {
   width: 100%;
   height: 100%;
+  max-width: 46px;
+  max-height: 46px;
   object-fit: cover;
+  display: block;
 }
 
 .pos-sidebar-logo span {
-  color: var(--pos-color-texto, #ffffff);
-  font-size: 14px;
+  color: var(--sidebar-text);
+  font-size: 13px;
   font-weight: 900;
 }
 
 .pos-sidebar-brand-text {
   min-width: 0;
   overflow: hidden;
+  transition:
+    opacity 0.2s ease,
+    width 0.2s ease,
+    transform 0.2s ease;
 }
 
 .pos-sidebar-brand-text h1 {
   margin: 0;
-  color: var(--pos-color-texto, #ffffff);
+  color: var(--sidebar-text);
   font-size: 17px;
   font-weight: 900;
   line-height: 1.15;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .pos-sidebar-brand-text p {
   margin: 5px 0 0;
-  color: var(--pos-color-texto, #ffffff);
-  opacity: 0.82;
+  color: var(--sidebar-text);
+  opacity: 0.75;
   font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
+.pos-sidebar.reducido .pos-sidebar-brand-text {
+  width: 0;
+  opacity: 0;
+  transform: translateX(-8px);
+  pointer-events: none;
+}
+
+/* ===================================================== */
+/* BOTÓN REDUCIR */
+/* ===================================================== */
+
+.pos-sidebar-toggle {
+  margin-left: auto;
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--sidebar-text);
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1;
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
+}
+
+.pos-sidebar-toggle:hover {
+  background: var(--sidebar-primary);
+  transform: translateX(-1px);
+}
+
+.pos-sidebar.reducido .pos-sidebar-toggle {
+  position: absolute;
+  right: -6px;
+  top: 54px;
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  border-radius: 999px;
+  background: var(--sidebar-primary);
+  box-shadow: 0 10px 22px
+    color-mix(in srgb, var(--sidebar-primary) 35%, transparent);
+}
+
+/* ===================================================== */
+/* MENÚ */
+/* ===================================================== */
+
 .pos-sidebar-menu {
+  width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+}
+
+.pos-sidebar.reducido .pos-sidebar-menu {
+  align-items: center;
 }
 
 .pos-sidebar-item {
   width: 100%;
-  min-height: 54px;
+  min-height: 48px;
   border: none;
   outline: none;
   cursor: pointer;
-  padding: 12px 14px;
-  border-radius: 13px;
-  background: var(--pos-color-menu-item, #1e293b);
-  color: var(--pos-color-texto, #ffffff);
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--sidebar-text);
   display: flex;
   align-items: center;
   gap: 12px;
   text-align: left;
-  font-size: 15px;
-  font-weight: 700;
   appearance: none;
   -webkit-appearance: none;
+  position: relative;
   transition:
-    background 0.2s ease,
-    transform 0.2s ease,
-    box-shadow 0.2s ease;
-}
-
-.pos-sidebar-item span {
-  width: 34px;
-  height: 30px;
-  min-width: 34px;
-  display: grid;
-  place-items: center;
-  border-radius: 9px;
-  background: rgba(15, 23, 42, 0.32);
-  color: var(--pos-color-texto, #ffffff);
-  font-size: 12px;
-  font-weight: 900;
-}
-
-.pos-sidebar-item strong {
-  color: var(--pos-color-texto, #ffffff);
-  font-size: 15px;
-  font-weight: 800;
+    background 0.18s ease,
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
 }
 
 .pos-sidebar-item:hover {
-  filter: brightness(1.08);
+  background: rgba(255, 255, 255, 0.1);
   transform: translateX(2px);
 }
 
 .pos-sidebar-item.active {
-  background: var(--pos-color-principal, #2563eb);
-  color: var(--pos-color-texto, #ffffff);
-  box-shadow: 0 14px 28px rgba(37, 99, 235, 0.28);
+  background: var(--sidebar-primary);
+  color: var(--sidebar-text);
+  box-shadow: 0 14px 28px
+    color-mix(in srgb, var(--sidebar-primary) 32%, transparent);
 }
 
-.pos-sidebar-item.active span {
-  background: rgba(15, 23, 42, 0.32);
+/* ===================================================== */
+/* ICONOS LINEALES */
+/* ===================================================== */
+
+.pos-sidebar-icon {
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  max-width: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--sidebar-text);
+  overflow: hidden;
 }
+
+.pos-sidebar-icon svg {
+  width: 19px;
+  height: 19px;
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pos-sidebar-item.active .pos-sidebar-icon {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.pos-sidebar-item strong {
+  color: var(--sidebar-text);
+  font-size: 14px;
+  font-weight: 850;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease,
+    width 0.2s ease;
+}
+
+/* ===================================================== */
+/* SIDEBAR REDUCIDO */
+/* ===================================================== */
+
+.pos-sidebar.reducido .pos-sidebar-item {
+  width: 52px;
+  min-height: 52px;
+  height: 52px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 16px;
+}
+
+.pos-sidebar.reducido .pos-sidebar-item:hover {
+  transform: translateY(-1px);
+}
+
+.pos-sidebar.reducido .pos-sidebar-icon {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  max-width: 38px;
+  border-radius: 13px;
+}
+
+.pos-sidebar.reducido .pos-sidebar-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.pos-sidebar.reducido .pos-sidebar-item strong {
+  width: 0;
+  opacity: 0;
+  transform: translateX(-8px);
+  pointer-events: none;
+}
+
+/* Tooltip cuando está reducido */
+.pos-sidebar.reducido .pos-sidebar-item::after {
+  content: attr(title);
+  position: fixed;
+  left: 82px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: var(--sidebar-bg);
+  color: var(--sidebar-text);
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 14px 35px rgba(15, 23, 42, 0.26);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-8px);
+  transition:
+    opacity 0.18s ease,
+    transform 0.18s ease;
+  z-index: 99999;
+}
+
+.pos-sidebar.reducido .pos-sidebar-item:hover::after {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* ===================================================== */
+/* FOOTER */
+/* ===================================================== */
 
 .pos-sidebar-footer {
+  width: 100%;
   margin-top: auto;
-  padding: 14px;
+  padding: 12px;
   border-radius: 16px;
-  background: var(--pos-color-menu-item, #1e293b);
-  border: 1px solid rgba(148, 163, 184, 0.14);
-  color: var(--pos-color-texto, #ffffff);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--sidebar-text);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow: hidden;
+}
+
+.pos-sidebar-footer-icon {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  max-width: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--sidebar-primary);
+  color: var(--sidebar-text);
+  font-size: 12px;
+  font-weight: 900;
+  overflow: hidden;
+}
+
+.pos-sidebar-footer-icon img {
+  width: 100%;
+  height: 100%;
+  max-width: 36px;
+  max-height: 36px;
+  object-fit: cover;
+  display: block;
+}
+
+.pos-sidebar-footer-icon span {
+  color: var(--sidebar-text);
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.pos-sidebar-footer-text {
+  min-width: 0;
+  overflow: hidden;
+  transition:
+    opacity 0.2s ease,
+    width 0.2s ease,
+    transform 0.2s ease;
 }
 
 .pos-sidebar-footer p {
   margin: 0 0 4px;
-  color: var(--pos-color-texto, #ffffff);
-  opacity: 0.82;
+  color: var(--sidebar-text);
+  opacity: 0.75;
   font-size: 12px;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .pos-sidebar-footer strong {
-  color: var(--pos-color-texto, #ffffff);
+  color: var(--sidebar-text);
   font-size: 14px;
   font-weight: 900;
+  white-space: nowrap;
+}
+
+.pos-sidebar.reducido .pos-sidebar-footer {
+  width: 52px;
+  height: 52px;
+  padding: 8px;
+  justify-content: center;
+  border-radius: 16px;
+}
+
+.pos-sidebar.reducido .pos-sidebar-footer-text {
+  width: 0;
+  opacity: 0;
+  transform: translateX(-8px);
+  pointer-events: none;
+}
+
+/* Seguridad para que ninguna imagen del sidebar se agrande */
+.pos-sidebar img {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+/* ===================================================== */
+/* RESPONSIVE */
+/* ===================================================== */
+
+@media (max-width: 900px) {
+  .pos-sidebar {
+    width: 82px;
+    min-width: 82px;
+    max-width: 82px;
+    padding: 22px 12px;
+    align-items: center;
+  }
+
+  .pos-sidebar-brand {
+    justify-content: center;
+  }
+
+  .pos-sidebar-brand-text {
+    width: 0;
+    opacity: 0;
+    transform: translateX(-8px);
+    pointer-events: none;
+  }
+
+  .pos-sidebar-toggle {
+    display: none;
+  }
+
+  .pos-sidebar-menu {
+    align-items: center;
+  }
+
+  .pos-sidebar-item {
+    width: 52px;
+    min-height: 52px;
+    height: 52px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 16px;
+  }
+
+  .pos-sidebar-item strong {
+    display: none;
+  }
+
+  .pos-sidebar-icon {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    max-width: 38px;
+    border-radius: 13px;
+  }
+
+  .pos-sidebar-footer {
+    width: 52px;
+    height: 52px;
+    padding: 8px;
+    justify-content: center;
+    border-radius: 16px;
+  }
+
+  .pos-sidebar-footer-text {
+    display: none;
+  }
 }

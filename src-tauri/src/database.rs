@@ -57,7 +57,70 @@ pub fn init_db(app: &AppHandle) -> Result<(), String> {
         ",
     )
     .ok();
+    conn.execute_batch(
+        "
+        CREATE TABLE IF NOT EXISTS usuarios (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            nombre TEXT NOT NULL,
+            usuario TEXT NOT NULL UNIQUE,
+            rol TEXT NOT NULL DEFAULT 'Administrador',
+            estado TEXT NOT NULL DEFAULT 'activo',
+            fecha_creacion TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            fecha_actualizacion TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        ",
+    )
+    .map_err(|e| format!("Error creando tabla usuarios: {}", e))?;
 
+    conn.execute_batch(
+        "ALTER TABLE usuarios ADD COLUMN rol TEXT NOT NULL DEFAULT 'Administrador';",
+    )
+    .ok();
+
+    conn.execute_batch(
+        "ALTER TABLE usuarios ADD COLUMN estado TEXT NOT NULL DEFAULT 'activo';",
+    )
+    .ok();
+
+    conn.execute_batch(
+        "ALTER TABLE usuarios ADD COLUMN fecha_creacion TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP;",
+    )
+    .ok();
+
+    conn.execute_batch(
+        "ALTER TABLE usuarios ADD COLUMN fecha_actualizacion TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP;",
+    )
+    .ok();
+
+    conn.execute(
+        "
+        INSERT OR IGNORE INTO usuarios (
+            id,
+            nombre,
+            usuario,
+            rol,
+            estado
+        ) VALUES (
+            1,
+            'Administrador',
+            'admin',
+            'Administrador',
+            'activo'
+        )
+        ",
+        [],
+    )
+    .map_err(|e| format!("Error insertando usuario inicial: {}", e))?;
+
+    conn.execute(
+        "
+        UPDATE usuarios
+        SET estado = 'activo'
+        WHERE id = 1
+        ",
+        [],
+    )
+    .ok();
     conn.execute_batch(
         "
         CREATE TABLE IF NOT EXISTS inventario_items (
@@ -135,6 +198,110 @@ fn get_connection(app: &AppHandle) -> Result<Connection, String> {
 pub fn probar_db(app: AppHandle) -> Result<String, String> {
     init_db(&app)?;
     Ok("Base de datos creada correctamente".to_string())
+}
+// =========================================================
+// USUARIO ACTUAL / SESIÓN
+// =========================================================
+
+#[derive(Debug, Serialize)]
+pub struct UsuarioActual {
+    pub id: i64,
+    pub nombre: String,
+    pub usuario: String,
+    pub rol: String,
+}
+
+#[tauri::command]
+pub fn obtener_usuario_actual(app: AppHandle) -> Result<UsuarioActual, String> {
+    let conn = get_connection(&app)?;
+
+    conn.execute_batch(
+        "
+        CREATE TABLE IF NOT EXISTS usuarios (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            nombre TEXT NOT NULL,
+            usuario TEXT NOT NULL UNIQUE,
+            rol TEXT NOT NULL DEFAULT 'Administrador',
+            estado TEXT NOT NULL DEFAULT 'activo',
+            fecha_creacion TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            fecha_actualizacion TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        ",
+    )
+    .map_err(|e| format!("Error creando tabla usuarios: {}", e))?;
+
+    conn.execute_batch(
+        "ALTER TABLE usuarios ADD COLUMN rol TEXT NOT NULL DEFAULT 'Administrador';",
+    )
+    .ok();
+
+    conn.execute_batch(
+        "ALTER TABLE usuarios ADD COLUMN estado TEXT NOT NULL DEFAULT 'activo';",
+    )
+    .ok();
+
+    conn.execute_batch(
+        "ALTER TABLE usuarios ADD COLUMN fecha_creacion TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP;",
+    )
+    .ok();
+
+    conn.execute_batch(
+        "ALTER TABLE usuarios ADD COLUMN fecha_actualizacion TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP;",
+    )
+    .ok();
+
+    conn.execute(
+        "
+        INSERT OR IGNORE INTO usuarios (
+            id,
+            nombre,
+            usuario,
+            rol,
+            estado
+        ) VALUES (
+            1,
+            'Administrador',
+            'admin',
+            'Administrador',
+            'activo'
+        )
+        ",
+        [],
+    )
+    .map_err(|e| format!("Error insertando usuario inicial: {}", e))?;
+
+    conn.execute(
+        "
+        UPDATE usuarios
+        SET estado = 'activo'
+        WHERE id = 1
+        ",
+        [],
+    )
+    .ok();
+
+    let usuario = conn
+        .query_row(
+            "
+            SELECT id, nombre, usuario, rol
+            FROM usuarios
+            WHERE estado = 'activo'
+            ORDER BY id ASC
+            LIMIT 1
+            ",
+            [],
+            |row| {
+                Ok(UsuarioActual {
+                    id: row.get(0)?,
+                    nombre: row.get(1)?,
+                    usuario: row.get(2)?,
+                    rol: row.get(3)?,
+                })
+            },
+        )
+        .map_err(|e| format!("Error obteniendo usuario actual: {}", e))?;
+
+    Ok(usuario)
 }
 
 // =========================================================

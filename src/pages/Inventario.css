@@ -1,26 +1,50 @@
+/* ===================================================== */
+/* INVENTARIO - PÁGINA PRINCIPAL */
+/* ===================================================== */
+
 .inventario-page {
+  --inv-primary: var(--pos-color-principal, #2563eb);
+  --inv-secondary: var(--pos-color-secundario, #111827);
+  --inv-menu: var(--pos-color-menu, #111827);
+  --inv-text-on-primary: var(--pos-color-texto, #ffffff);
+  --inv-menu-item: var(--pos-color-menu-item, #1e293b);
+
+  --inv-bg: #f8fafc;
+  --inv-bg-soft: #eef2f7;
+  --inv-card: #ffffff;
+  --inv-card-soft: #f8fafc;
+  --inv-text: var(--pos-color-secundario, #0f172a);
+  --inv-muted: #64748b;
+  --inv-muted-light: #94a3b8;
+  --inv-border: #dbe3ef;
+  --inv-border-soft: rgba(148, 163, 184, 0.22);
+
   width: 100%;
   min-height: 100vh;
   padding: 32px;
   background:
     radial-gradient(
       circle at top right,
-      rgba(37, 99, 235, 0.1),
+      color-mix(in srgb, var(--inv-primary) 12%, transparent),
       transparent 34%
     ),
-    linear-gradient(180deg, #f8fafc 0%, #eef2f7 100%);
-  color: #0f172a;
+    linear-gradient(180deg, var(--inv-bg) 0%, var(--inv-bg-soft) 100%);
+  color: var(--inv-text);
 }
 
 .inventario-page * {
   box-sizing: border-box;
 }
 
+/* ===================================================== */
+/* HEADER */
+/* ===================================================== */
+
 .inventario-header,
 .inventario-card,
 .inventario-panel {
-  background: #ffffff;
-  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: var(--inv-card);
+  border: 1px solid var(--inv-border-soft);
   box-shadow: 0 18px 45px rgba(15, 23, 42, 0.08);
 }
 
@@ -39,8 +63,8 @@
   margin-bottom: 10px;
   padding: 7px 12px;
   border-radius: 999px;
-  background: rgba(37, 99, 235, 0.1);
-  color: var(--pos-color-principal, #2563eb);
+  background: color-mix(in srgb, var(--inv-primary) 12%, transparent);
+  color: var(--inv-primary);
   font-size: 12px;
   font-weight: 900;
   letter-spacing: 0.08em;
@@ -49,7 +73,7 @@
 
 .inventario-header h1 {
   margin: 0;
-  color: #0f172a;
+  color: var(--inv-secondary);
   font-size: 34px;
   font-weight: 900;
   letter-spacing: -0.04em;
@@ -57,9 +81,13 @@
 
 .inventario-header p {
   margin: 8px 0 0;
-  color: #64748b;
+  color: var(--inv-muted);
   font-size: 15px;
 }
+
+/* ===================================================== */
+/* BOTONES */
+/* ===================================================== */
 
 .inventario-btn-primary,
 .inventario-btn-light {
@@ -69,24 +97,41 @@
   padding: 13px 18px;
   font-size: 14px;
   font-weight: 900;
+  transition:
+    transform 0.2s ease,
+    opacity 0.2s ease,
+    filter 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .inventario-btn-primary {
-  background: var(--pos-color-principal, #2563eb);
-  color: var(--pos-color-texto, #ffffff);
-  box-shadow: 0 14px 28px rgba(37, 99, 235, 0.24);
+  background: var(--inv-primary);
+  color: var(--inv-text-on-primary);
+  box-shadow: 0 14px 28px
+    color-mix(in srgb, var(--inv-primary) 28%, transparent);
 }
 
 .inventario-btn-light {
-  background: rgba(37, 99, 235, 0.1);
-  color: var(--pos-color-principal, #2563eb);
+  background: color-mix(in srgb, var(--inv-primary) 12%, transparent);
+  color: var(--inv-primary);
+}
+
+.inventario-btn-primary:hover,
+.inventario-btn-light:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.03);
 }
 
 .inventario-btn-primary:disabled,
 .inventario-btn-light:disabled {
   opacity: 0.65;
   cursor: not-allowed;
+  transform: none;
 }
+
+/* ===================================================== */
+/* RESUMEN */
+/* ===================================================== */
 
 .inventario-resumen {
   display: grid;
@@ -102,7 +147,7 @@
 
 .inventario-card span {
   display: block;
-  color: #64748b;
+  color: var(--inv-primary);
   font-size: 13px;
   font-weight: 900;
 }
@@ -110,7 +155,7 @@
 .inventario-card strong {
   display: block;
   margin-top: 8px;
-  color: #0f172a;
+  color: var(--inv-secondary);
   font-size: 30px;
   font-weight: 900;
   letter-spacing: -0.04em;
@@ -118,14 +163,18 @@
 
 .inventario-card p {
   margin: 8px 0 0;
-  color: #94a3b8;
+  color: var(--inv-muted);
   font-size: 13px;
   font-weight: 700;
 }
 
+/* ===================================================== */
+/* PANEL INVENTARIO REGISTRADO */
+/* ===================================================== */
+
 .inventario-panel {
   margin-bottom: 24px;
-  padding: 24px;
+  padding: 22px;
   border-radius: 26px;
 }
 
@@ -134,19 +183,19 @@
   justify-content: space-between;
   align-items: flex-start;
   gap: 18px;
-  margin-bottom: 20px;
+  margin-bottom: 18px;
 }
 
 .inventario-panel-header h2 {
   margin: 0;
-  color: #0f172a;
+  color: var(--inv-secondary);
   font-size: 22px;
   font-weight: 900;
 }
 
 .inventario-panel-header p {
   margin: 6px 0 0;
-  color: #64748b;
+  color: var(--inv-muted);
   font-size: 14px;
 }
 
@@ -159,14 +208,23 @@
 .inventario-filtros input {
   width: 100%;
   min-height: 44px;
-  border: 1px solid #dbe3ef;
+  border: 1px solid var(--inv-border);
   border-radius: 14px;
-  background: #ffffff;
-  color: #0f172a;
+  background: var(--inv-card);
+  color: var(--inv-secondary);
   padding: 0 14px;
   font-size: 14px;
   font-weight: 700;
   outline: none;
+}
+
+.inventario-filtros input::placeholder {
+  color: var(--inv-muted-light);
+}
+
+.inventario-filtros input:focus {
+  border-color: var(--inv-primary);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--inv-primary) 16%, transparent);
 }
 
 .inventario-filtros button {
@@ -174,174 +232,223 @@
   cursor: pointer;
   border-radius: 14px;
   padding: 0 16px;
-  background: rgba(37, 99, 235, 0.1);
-  color: var(--pos-color-principal, #2563eb);
+  background: color-mix(in srgb, var(--inv-primary) 12%, transparent);
+  color: var(--inv-primary);
   font-weight: 900;
 }
+
+/* ===================================================== */
+/* ESTADO VACÍO */
+/* ===================================================== */
 
 .inventario-empty {
   min-height: 260px;
   display: grid;
   place-items: center;
   text-align: center;
-  border: 2px dashed #cbd5e1;
+  border: 2px dashed color-mix(in srgb, var(--inv-primary) 28%, #cbd5e1);
   border-radius: 22px;
-  background: #f8fafc;
+  background: var(--inv-card-soft);
 }
 
 .inventario-empty h3 {
   margin: 0;
-  color: #0f172a;
+  color: var(--inv-secondary);
   font-size: 20px;
   font-weight: 900;
 }
 
 .inventario-empty p {
   margin: 8px 0 0;
-  color: #64748b;
+  color: var(--inv-muted);
   font-size: 14px;
 }
 
+/* ===================================================== */
+/* TARJETAS DE INVENTARIO - STOCK PRINCIPAL */
+/* ===================================================== */
+
 .inventario-list {
   display: grid;
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 220px));
+  gap: 18px;
+  justify-content: start;
+  align-items: start;
 }
 
 .inventario-item-card {
-  display: grid;
-  grid-template-columns: 92px 1fr;
-  gap: 16px;
-  padding: 14px;
-  border-radius: 20px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  width: 220px;
+  min-height: 330px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 26px;
+  background: var(--inv-card-soft);
+  border: 1px solid var(--inv-border);
+  box-shadow: 0 14px 30px rgba(15, 23, 42, 0.06);
+  overflow: hidden;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.inventario-item-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--inv-primary) 40%, transparent);
+  box-shadow: 0 20px 38px rgba(15, 23, 42, 0.1);
 }
 
 .inventario-item-image {
-  width: 92px;
-  height: 92px;
+  width: 132px;
+  height: 132px;
+  min-width: 132px;
+  margin: 0 auto;
+  border-radius: 24px;
   display: grid;
   place-items: center;
-  border-radius: 18px;
   overflow: hidden;
-  background: #e0ecff;
-  color: var(--pos-color-principal, #2563eb);
+  background: var(--inv-card);
+  border: 1px solid var(--inv-border);
+  box-shadow: 0 12px 24px rgba(15, 23, 42, 0.06);
+  color: var(--inv-primary);
+  font-size: 13px;
   font-weight: 900;
 }
 
 .inventario-item-image img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  padding: 8px;
+  background: var(--inv-card);
+}
+
+.inventario-item-info {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
 }
 
 .inventario-item-title {
   display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 12px;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  margin: 0;
 }
 
 .inventario-item-title h3 {
   margin: 0;
-  color: #0f172a;
-  font-size: 17px;
+  color: var(--inv-secondary);
+  font-size: 18px;
   font-weight: 900;
+  line-height: 1.15;
 }
 
 .inventario-item-title p {
-  margin: 4px 0 0;
-  color: #64748b;
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.inventario-status {
-  height: fit-content;
-  padding: 7px 10px;
-  border-radius: 999px;
+  margin: 0;
+  color: var(--inv-muted);
   font-size: 12px;
-  font-weight: 900;
+  font-weight: 800;
 }
 
-.inventario-status.normal {
-  background: rgba(22, 163, 74, 0.12);
-  color: #15803d;
-}
-
-.inventario-status.bajo {
-  background: rgba(245, 158, 11, 0.14);
-  color: #b45309;
-}
-
-.inventario-status.sin-stock {
-  background: rgba(220, 38, 38, 0.12);
-  color: #b91c1c;
-}
-
+.inventario-status,
 .inventario-item-data {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  display: none;
 }
 
-.inventario-item-data div {
-  padding: 10px;
-  border-radius: 14px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+.inventario-stock-principal {
+  width: 100%;
+  margin: 2px 0 4px;
+  padding: 14px 12px;
+  border-radius: 20px;
+  background: var(--inv-card);
+  border: 1px solid var(--inv-border);
+  text-align: center;
 }
 
-.inventario-item-data span {
+.inventario-stock-principal span {
   display: block;
-  color: #64748b;
+  margin-bottom: 6px;
+  color: var(--inv-muted);
   font-size: 11px;
   font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
-.inventario-item-data strong {
-  display: block;
-  margin-top: 4px;
-  color: #0f172a;
-  font-size: 13px;
+.inventario-stock-principal strong {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--inv-secondary);
+  font-size: 28px;
   font-weight: 900;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.inventario-stock-principal strong small {
+  color: var(--inv-muted);
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0;
 }
 
 .inventario-item-actions {
-  display: flex;
-  gap: 10px;
-  margin-top: 12px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: auto;
 }
 
 .inventario-item-actions button {
   border: none;
   cursor: pointer;
-  border-radius: 12px;
-  padding: 10px 13px;
-  background: rgba(37, 99, 235, 0.1);
-  color: var(--pos-color-principal, #2563eb);
+  border-radius: 14px;
+  padding: 11px 10px;
+  background: color-mix(in srgb, var(--inv-primary) 12%, transparent);
+  color: var(--inv-primary);
   font-size: 13px;
   font-weight: 900;
+  transition:
+    filter 0.2s ease,
+    transform 0.2s ease;
+}
+
+.inventario-item-actions button:hover {
+  filter: brightness(0.97);
+  transform: translateY(-1px);
 }
 
 .inventario-item-actions button.danger {
   background: rgba(220, 38, 38, 0.12);
-  color: #b91c1c;
+  color: #dc2626;
 }
+
+/* ===================================================== */
+/* MENSAJES */
+/* ===================================================== */
 
 .inventario-mensaje-panel,
 .inventario-mensaje {
   margin: 14px 0 0;
   padding: 14px 16px;
   border-radius: 16px;
-  background: rgba(37, 99, 235, 0.1);
-  color: #1e3a8a;
+  background: color-mix(in srgb, var(--inv-primary) 12%, transparent);
+  color: var(--inv-primary);
   font-size: 14px;
   font-weight: 800;
 }
 
 /* ===================================================== */
-/* MODAL PROFESIONAL */
+/* MODAL CREAR / EDITAR */
 /* ===================================================== */
 
 .inventario-modal-overlay {
@@ -361,8 +468,8 @@
   overflow-y: auto;
   padding: 28px;
   border-radius: 30px;
-  background: #ffffff;
-  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: var(--inv-card);
+  border: 1px solid var(--inv-border-soft);
   box-shadow: 0 28px 80px rgba(15, 23, 42, 0.32);
 }
 
@@ -373,12 +480,12 @@
   gap: 18px;
   margin-bottom: 26px;
   padding-bottom: 20px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--inv-border);
 }
 
 .inventario-modal-header h2 {
   margin: 0;
-  color: #0f172a;
+  color: var(--inv-secondary);
   font-size: 28px;
   font-weight: 900;
   letter-spacing: -0.04em;
@@ -386,7 +493,7 @@
 
 .inventario-modal-header p {
   margin: 8px 0 0;
-  color: #64748b;
+  color: var(--inv-muted);
   font-size: 14px;
 }
 
@@ -395,64 +502,21 @@
   cursor: pointer;
   border-radius: 14px;
   padding: 12px 16px;
-  background: rgba(100, 116, 139, 0.12);
-  color: #334155;
+  background: color-mix(in srgb, var(--inv-secondary) 10%, transparent);
+  color: var(--inv-secondary);
   font-size: 13px;
   font-weight: 900;
 }
+
+/* ===================================================== */
+/* FORMULARIO MODAL */
+/* ===================================================== */
 
 .inventario-form-layout {
   display: grid;
   grid-template-columns: 240px 1fr;
   gap: 26px;
   align-items: start;
-}
-
-.inventario-image-area {
-  display: grid;
-  gap: 12px;
-}
-
-.inventario-image-box {
-  width: 240px;
-  height: 240px;
-  border-radius: 28px;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  background:
-    linear-gradient(135deg, rgba(37, 99, 235, 0.14), rgba(56, 189, 248, 0.12)),
-    #f8fafc;
-  border: 2px dashed rgba(37, 99, 235, 0.35);
-}
-
-.inventario-image-box img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.inventario-image-box span {
-  width: 86px;
-  height: 86px;
-  display: grid;
-  place-items: center;
-  border-radius: 24px;
-  background: var(--pos-color-principal, #2563eb);
-  color: var(--pos-color-texto, #ffffff);
-  font-weight: 900;
-}
-
-.inventario-image-help {
-  margin: 0;
-  color: #64748b;
-  font-size: 13px;
-  line-height: 1.5;
-  font-weight: 700;
-}
-
-.inventario-hidden-input {
-  display: none !important;
 }
 
 .inventario-form-fields {
@@ -476,7 +540,7 @@
 }
 
 .inventario-field span {
-  color: #334155;
+  color: var(--inv-secondary);
   font-size: 13px;
   font-weight: 900;
 }
@@ -485,142 +549,24 @@
 .inventario-field select {
   width: 100%;
   min-height: 48px;
-  border: 1px solid #dbe3ef;
+  border: 1px solid var(--inv-border);
   border-radius: 15px;
-  background: #ffffff;
-  color: #0f172a;
+  background: var(--inv-card);
+  color: var(--inv-secondary);
   padding: 0 14px;
   font-size: 14px;
   font-weight: 700;
   outline: none;
 }
-/* ===================================================== */
-/* INPUT CON UNIDAD */
-/* ===================================================== */
 
-.inventario-input-unit {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  min-height: 48px;
-  border: 1px solid #dbe3ef;
-  border-radius: 15px;
-  background: #ffffff;
-  overflow: hidden;
+.inventario-field input::placeholder {
+  color: var(--inv-muted-light);
 }
 
-.inventario-input-unit input {
-  min-height: 46px !important;
-  border: none !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  background: transparent !important;
-}
-
-.inventario-input-unit strong {
-  min-width: 72px;
-  height: 100%;
-  display: grid;
-  place-items: center;
-  padding: 0 14px;
-  background: #f1f5f9;
-  color: #334155;
-  font-size: 13px;
-  font-weight: 900;
-  border-left: 1px solid #dbe3ef;
-}
-/* ===================================================== */
-/* IMAGEN CLICKEABLE DENTRO DEL CUADRO IMG */
-/* ===================================================== */
-
-.inventario-image-clickable {
-  border: 2px dashed rgba(37, 99, 235, 0.35);
-  cursor: pointer;
-  padding: 0;
-  transition:
-    transform 0.2s ease,
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
-}
-
-.inventario-image-clickable:hover {
-  transform: translateY(-2px);
-  border-color: var(--pos-color-principal, #2563eb);
-  box-shadow: 0 18px 36px rgba(37, 99, 235, 0.16);
-}
-
-.inventario-image-placeholder {
-  display: grid;
-  place-items: center;
-  gap: 10px;
-  text-align: center;
-}
-
-.inventario-image-placeholder span {
-  width: 86px;
-  height: 86px;
-  display: grid;
-  place-items: center;
-  border-radius: 24px;
-  background: var(--pos-color-principal, #2563eb);
-  color: var(--pos-color-texto, #ffffff);
-  font-weight: 900;
-}
-
-.inventario-image-placeholder strong {
-  color: var(--pos-color-principal, #2563eb);
-  font-size: 14px;
-  font-weight: 900;
-}
-
-.inventario-image-remove {
-  width: 100%;
-  border: none;
-  cursor: pointer;
-  border-radius: 14px;
-  padding: 12px 14px;
-  background: rgba(220, 38, 38, 0.12);
-  color: #b91c1c;
-  font-size: 13px;
-  font-weight: 900;
-}
-
-.inventario-image-remove:hover {
-  filter: brightness(0.96);
-}
-
-html[data-pos-theme="oscuro"] .inventario-image-clickable {
-  border-color: rgba(96, 165, 250, 0.35);
-}
-
-html[data-pos-theme="oscuro"] .inventario-image-placeholder strong {
-  color: #bfdbfe;
-}
-
-html[data-pos-theme="oscuro"] .inventario-image-remove {
-  background: rgba(239, 68, 68, 0.16);
-  color: #fecaca;
-}
-.inventario-input-unit:focus-within {
-  border-color: var(--pos-color-principal, #2563eb);
-  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
-}
-
-html[data-pos-theme="oscuro"] .inventario-input-unit {
-  background: #0b1220;
-  border-color: #334155;
-}
-
-html[data-pos-theme="oscuro"] .inventario-input-unit strong {
-  background: #111827;
-  color: #f8fafc;
-  border-left-color: #334155;
-}
 .inventario-field input:focus,
-.inventario-field select:focus,
-.inventario-filtros input:focus {
-  border-color: var(--pos-color-principal, #2563eb);
-  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+.inventario-field select:focus {
+  border-color: var(--inv-primary);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--inv-primary) 16%, transparent);
 }
 
 .inventario-form-actions {
@@ -633,9 +579,148 @@ html[data-pos-theme="oscuro"] .inventario-input-unit strong {
 
 .inventario-image-name {
   margin: 12px 0 0;
-  color: #64748b;
+  color: var(--inv-muted);
   font-size: 13px;
   font-weight: 800;
+}
+
+/* ===================================================== */
+/* IMAGEN DEL MODAL */
+/* ===================================================== */
+
+.inventario-image-area {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.inventario-image-box {
+  width: 230px;
+  height: 230px;
+  position: relative;
+  cursor: pointer;
+  border-radius: 28px;
+  overflow: hidden;
+  border: 2px dashed color-mix(in srgb, var(--inv-primary) 38%, transparent);
+  background:
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--inv-primary) 16%, transparent),
+      color-mix(in srgb, var(--inv-primary) 8%, #f8fafc)
+    ),
+    var(--inv-card-soft);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.inventario-image-box:hover {
+  transform: translateY(-2px);
+  border-color: var(--inv-primary);
+  box-shadow: 0 18px 36px
+    color-mix(in srgb, var(--inv-primary) 22%, transparent);
+}
+
+.inventario-image-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 12px;
+  background: var(--inv-card);
+}
+
+.inventario-image-placeholder-button {
+  width: 126px;
+  height: 86px;
+  padding: 16px;
+  display: grid;
+  place-items: center;
+  border-radius: 24px;
+  background: var(--inv-primary);
+  color: var(--inv-text-on-primary);
+  font-size: 14px;
+  font-weight: 900;
+  text-align: center;
+  line-height: 1.25;
+  box-shadow: 0 16px 30px
+    color-mix(in srgb, var(--inv-primary) 28%, transparent);
+}
+
+.inventario-image-overlay {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 14px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.78);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 900;
+  text-align: center;
+  backdrop-filter: blur(6px);
+}
+
+.inventario-image-help {
+  margin: 0;
+  color: var(--inv-muted);
+  font-size: 12px;
+  line-height: 1.45;
+  font-weight: 800;
+}
+
+.inventario-hidden-input {
+  display: none !important;
+}
+
+.inventario-image-remove {
+  display: none !important;
+}
+
+/* ===================================================== */
+/* INPUT CON UNIDAD / MONEDA */
+/* ===================================================== */
+
+.inventario-input-unit {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  min-height: 48px;
+  border: 1px solid var(--inv-border);
+  border-radius: 15px;
+  background: var(--inv-card);
+  overflow: hidden;
+}
+
+.inventario-input-unit input {
+  min-height: 46px !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  color: var(--inv-secondary) !important;
+}
+
+.inventario-input-unit strong {
+  min-width: 72px;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 0 14px;
+  background: color-mix(in srgb, var(--inv-primary) 10%, #f1f5f9);
+  color: var(--inv-secondary);
+  font-size: 13px;
+  font-weight: 900;
+  border-left: 1px solid var(--inv-border);
+}
+
+.inventario-input-unit:focus-within {
+  border-color: var(--inv-primary);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--inv-primary) 16%, transparent);
 }
 
 /* ===================================================== */
@@ -643,21 +728,40 @@ html[data-pos-theme="oscuro"] .inventario-input-unit strong {
 /* ===================================================== */
 
 html[data-pos-theme="oscuro"] .inventario-page {
+  --inv-bg: #020617;
+  --inv-bg-soft: #0f172a;
+  --inv-card: color-mix(in srgb, var(--inv-menu) 86%, #020617);
+  --inv-card-soft: color-mix(in srgb, var(--inv-menu-item) 82%, #020617);
+  --inv-text: var(--inv-text-on-primary);
+  --inv-secondary: var(--inv-text-on-primary);
+  --inv-muted: color-mix(in srgb, var(--inv-text-on-primary) 72%, transparent);
+  --inv-muted-light: color-mix(
+    in srgb,
+    var(--inv-text-on-primary) 52%,
+    transparent
+  );
+  --inv-border: color-mix(in srgb, var(--inv-text-on-primary) 18%, transparent);
+  --inv-border-soft: color-mix(
+    in srgb,
+    var(--inv-text-on-primary) 14%,
+    transparent
+  );
+
   background:
     radial-gradient(
       circle at top right,
-      rgba(37, 99, 235, 0.2),
+      color-mix(in srgb, var(--inv-primary) 22%, transparent),
       transparent 34%
     ),
-    linear-gradient(180deg, #020617 0%, #0f172a 100%);
+    linear-gradient(180deg, var(--inv-bg) 0%, var(--inv-bg-soft) 100%);
 }
 
 html[data-pos-theme="oscuro"] .inventario-header,
 html[data-pos-theme="oscuro"] .inventario-card,
 html[data-pos-theme="oscuro"] .inventario-panel,
 html[data-pos-theme="oscuro"] .inventario-modal {
-  background: rgba(15, 23, 42, 0.98);
-  border-color: rgba(148, 163, 184, 0.22);
+  background: var(--inv-card);
+  border-color: var(--inv-border-soft);
 }
 
 html[data-pos-theme="oscuro"] .inventario-header h1,
@@ -665,50 +769,85 @@ html[data-pos-theme="oscuro"] .inventario-card strong,
 html[data-pos-theme="oscuro"] .inventario-panel-header h2,
 html[data-pos-theme="oscuro"] .inventario-empty h3,
 html[data-pos-theme="oscuro"] .inventario-item-title h3,
-html[data-pos-theme="oscuro"] .inventario-item-data strong,
+html[data-pos-theme="oscuro"] .inventario-stock-principal strong,
 html[data-pos-theme="oscuro"] .inventario-modal-header h2 {
-  color: #f8fafc;
+  color: var(--inv-text-on-primary);
 }
 
 html[data-pos-theme="oscuro"] .inventario-header p,
-html[data-pos-theme="oscuro"] .inventario-card span,
 html[data-pos-theme="oscuro"] .inventario-card p,
 html[data-pos-theme="oscuro"] .inventario-panel-header p,
 html[data-pos-theme="oscuro"] .inventario-empty p,
 html[data-pos-theme="oscuro"] .inventario-item-title p,
-html[data-pos-theme="oscuro"] .inventario-item-data span,
+html[data-pos-theme="oscuro"] .inventario-stock-principal span,
+html[data-pos-theme="oscuro"] .inventario-stock-principal strong small,
 html[data-pos-theme="oscuro"] .inventario-modal-header p,
 html[data-pos-theme="oscuro"] .inventario-image-help,
-html[data-pos-theme="oscuro"] .inventario-field span {
-  color: #bfdbfe;
+html[data-pos-theme="oscuro"] .inventario-field span,
+html[data-pos-theme="oscuro"] .inventario-image-name {
+  color: var(--inv-muted);
+}
+
+html[data-pos-theme="oscuro"] .inventario-card span,
+html[data-pos-theme="oscuro"] .inventario-kicker {
+  color: var(--inv-primary);
 }
 
 html[data-pos-theme="oscuro"] .inventario-filtros input,
 html[data-pos-theme="oscuro"] .inventario-field input,
-html[data-pos-theme="oscuro"] .inventario-field select {
-  background: #0b1220;
-  border-color: #334155;
-  color: #f8fafc;
+html[data-pos-theme="oscuro"] .inventario-field select,
+html[data-pos-theme="oscuro"] .inventario-input-unit {
+  background: color-mix(in srgb, var(--inv-menu) 78%, #020617);
+  border-color: var(--inv-border);
+  color: var(--inv-text-on-primary);
+}
+
+html[data-pos-theme="oscuro"] .inventario-filtros input::placeholder,
+html[data-pos-theme="oscuro"] .inventario-field input::placeholder {
+  color: var(--inv-muted-light);
+}
+
+html[data-pos-theme="oscuro"] .inventario-input-unit input {
+  color: var(--inv-text-on-primary) !important;
+}
+
+html[data-pos-theme="oscuro"] .inventario-input-unit strong {
+  background: color-mix(in srgb, var(--inv-primary) 16%, var(--inv-menu));
+  color: var(--inv-text-on-primary);
+  border-left-color: var(--inv-border);
 }
 
 html[data-pos-theme="oscuro"] .inventario-empty,
 html[data-pos-theme="oscuro"] .inventario-item-card {
-  background: #0b1220;
-  border-color: #334155;
+  background: var(--inv-card-soft);
+  border-color: var(--inv-border);
 }
 
-html[data-pos-theme="oscuro"] .inventario-item-data div {
-  background: #111827;
-  border-color: #334155;
+html[data-pos-theme="oscuro"] .inventario-item-image,
+html[data-pos-theme="oscuro"] .inventario-stock-principal {
+  background: color-mix(in srgb, var(--inv-menu) 86%, #020617);
+  border-color: var(--inv-border);
+}
+
+html[data-pos-theme="oscuro"] .inventario-item-image img {
+  background: color-mix(in srgb, var(--inv-menu) 86%, #020617);
 }
 
 html[data-pos-theme="oscuro"] .inventario-modal-header {
-  border-bottom-color: #334155;
+  border-bottom-color: var(--inv-border);
 }
 
 html[data-pos-theme="oscuro"] .inventario-modal-close {
-  background: #0b1220;
-  color: #f8fafc;
+  background: color-mix(in srgb, var(--inv-text-on-primary) 12%, transparent);
+  color: var(--inv-text-on-primary);
+}
+
+html[data-pos-theme="oscuro"] .inventario-image-box {
+  border-color: color-mix(in srgb, var(--inv-primary) 45%, transparent);
+}
+
+html[data-pos-theme="oscuro"] .inventario-image-box img {
+  background: color-mix(in srgb, var(--inv-menu) 86%, #020617);
 }
 
 /* ===================================================== */
@@ -727,10 +866,6 @@ html[data-pos-theme="oscuro"] .inventario-modal-close {
   .inventario-filtros {
     width: 100%;
     min-width: 0;
-  }
-
-  .inventario-item-data {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -757,6 +892,30 @@ html[data-pos-theme="oscuro"] .inventario-modal-close {
     grid-template-columns: 1fr;
   }
 
+  .inventario-filtros,
+  .inventario-form-actions {
+    flex-direction: column;
+  }
+
+  .inventario-item-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .inventario-list {
+    grid-template-columns: 1fr;
+  }
+
+  .inventario-item-card {
+    width: 100%;
+    min-height: auto;
+  }
+
+  .inventario-item-image {
+    width: 150px;
+    height: 150px;
+    min-width: 150px;
+  }
+
   .inventario-modal-overlay {
     padding: 12px;
   }
@@ -774,28 +933,5 @@ html[data-pos-theme="oscuro"] .inventario-modal-close {
   .inventario-image-box {
     width: 100%;
     height: 220px;
-  }
-
-  .inventario-filtros,
-  .inventario-form-actions,
-  .inventario-item-actions {
-    flex-direction: column;
-  }
-
-  .inventario-item-card {
-    grid-template-columns: 1fr;
-  }
-
-  .inventario-item-image {
-    width: 100%;
-    height: 180px;
-  }
-
-  .inventario-item-title {
-    flex-direction: column;
-  }
-
-  .inventario-item-data {
-    grid-template-columns: 1fr;
   }
 }

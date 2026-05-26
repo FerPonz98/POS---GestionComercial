@@ -1,22 +1,38 @@
+/* ===================================================== */
+/* MAIN LAYOUT - ADAPTADO AL SIDEBAR REDUCIBLE */
+/* ===================================================== */
+
 .pos-main-layout {
   width: 100vw;
   height: 100vh;
   min-height: 100vh;
-  display: grid;
-  grid-template-columns: 260px minmax(0, 1fr);
+  display: flex;
   background: #eef2f7;
   overflow: hidden;
 }
 
 .pos-main-content {
-  width: 100%;
+  flex: 1;
   min-width: 0;
+  width: auto;
   height: 100vh;
   min-height: 100vh;
   overflow-y: auto;
   overflow-x: hidden;
   background: #eef2f7;
+  transition:
+    background 0.25s ease,
+    width 0.25s ease;
 }
+
+.pos-main-content > * {
+  width: 100%;
+  min-width: 0;
+}
+
+/* ===================================================== */
+/* SCROLL DEL CONTENIDO */
+/* ===================================================== */
 
 .pos-main-content::-webkit-scrollbar {
   width: 10px;
@@ -35,6 +51,10 @@
 .pos-main-content::-webkit-scrollbar-thumb:hover {
   background: #64748b;
 }
+
+/* ===================================================== */
+/* MODO OSCURO */
+/* ===================================================== */
 
 html[data-pos-theme="oscuro"] .pos-main-layout {
   background: #020617;

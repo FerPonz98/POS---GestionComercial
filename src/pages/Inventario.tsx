@@ -16,7 +16,9 @@ type InventarioItem = {
   imagen: string | null;
   estado?: string | null;
 };
-
+type ConfiguracionNegocio = {
+  moneda: string;
+};
 const itemInicial: InventarioItem = {
   id: null,
   nombre: "",
@@ -42,6 +44,7 @@ function Inventario() {
   const [mensaje, setMensaje] = useState("");
   const [imagenNombre, setImagenNombre] = useState("");
   const [modalAbierto, setModalAbierto] = useState(false);
+  const [moneda, setMoneda] = useState("Bs");
 
   async function cargarItems() {
     try {
@@ -65,9 +68,20 @@ function Inventario() {
       setCargando(false);
     }
   }
-
+  async function cargarConfiguracion() {
+    try {
+      const data = await invoke<ConfiguracionNegocio>(
+        "obtener_configuracion_negocio",
+      );
+      setMoneda(data?.moneda || "Bs");
+    } catch (error) {
+      console.error("No se pudo cargar la moneda:", error);
+      setMoneda("Bs");
+    }
+  }
   useEffect(() => {
     cargarItems();
+    cargarConfiguracion();
   }, []);
 
   function actualizarCampo<K extends keyof InventarioItem>(
@@ -200,7 +214,7 @@ function Inventario() {
     if (!id) return;
 
     const confirmar = window.confirm(
-      "¿Deseas desactivar este ítem del inventario?",
+      "¿Deseas borrar este ítem del inventario?",
     );
     if (!confirmar) return;
 
@@ -215,7 +229,7 @@ function Inventario() {
       await cargarItems();
     } catch (error) {
       console.error("Error desactivando ítem:", error);
-      setMensaje(`No se pudo desactivar: ${String(error)}`);
+      setMensaje(`No se pudo borrar: ${String(error)}`);
     }
   }
 
@@ -334,7 +348,9 @@ function Inventario() {
 
         <article className="inventario-card">
           <span>Valor estimado</span>
-          <strong>Bs {resumen.valorInventario.toFixed(2)}</strong>
+          <strong>
+            {moneda} {resumen.valorInventario.toFixed(2)}
+          </strong>
           <p>Según costo de compra</p>
         </article>
       </section>
@@ -406,32 +422,12 @@ function Inventario() {
                       </span>
                     </div>
 
-                    <div className="inventario-item-data">
-                      <div>
-                        <span>Stock</span>
-                        <strong>
-                          {item.stock_actual} {item.unidad}
-                        </strong>
-                      </div>
-
-                      <div>
-                        <span>Mínimo</span>
-                        <strong>
-                          {item.stock_minimo} {item.unidad}
-                        </strong>
-                      </div>
-
-                      <div>
-                        <span>Costo</span>
-                        <strong>
-                          Bs {Number(item.costo_compra || 0).toFixed(2)}
-                        </strong>
-                      </div>
-
-                      <div>
-                        <span>Código</span>
-                        <strong>{item.codigo || "Sin código"}</strong>
-                      </div>
+                    <div className="inventario-stock-principal">
+                      <span>Stock actual</span>
+                      <strong>
+                        {item.stock_actual}
+                        <small>{item.unidad}</small>
+                      </strong>
                     </div>
 
                     <div className="inventario-item-actions">
@@ -444,7 +440,7 @@ function Inventario() {
                         className="danger"
                         onClick={() => desactivarItem(item.id)}
                       >
-                        Desactivar
+                        Borrar
                       </button>
                     </div>
                   </div>
@@ -508,23 +504,6 @@ function Inventario() {
                   Imagen recomendada: 800 x 800 px. PNG, JPG o WEBP. Máximo 2
                   MB.
                 </p>
-
-                {formulario.imagen && (
-                  <button
-                    type="button"
-                    className="inventario-image-remove"
-                    onClick={() => {
-                      actualizarCampo("imagen", null);
-                      setImagenNombre("");
-
-                      if (inputImagenRef.current) {
-                        inputImagenRef.current.value = "";
-                      }
-                    }}
-                  >
-                    Quitar imagen
-                  </button>
-                )}
               </div>
 
               <div className="inventario-form-fields">
@@ -593,15 +572,23 @@ function Inventario() {
 
                   <label className="inventario-field">
                     <span>Costo compra</span>
-                    <input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={formulario.costo_compra}
-                      onChange={(e) =>
-                        actualizarCampo("costo_compra", Number(e.target.value))
-                      }
-                    />
+
+                    <div className="inventario-input-unit">
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={formulario.costo_compra}
+                        onChange={(e) =>
+                          actualizarCampo(
+                            "costo_compra",
+                            Number(e.target.value),
+                          )
+                        }
+                      />
+
+                      <strong>{moneda}</strong>
+                    </div>
                   </label>
 
                   <label className="inventario-field">
