@@ -1,0 +1,54 @@
+.pos-main-layout {
+  width: 100vw;
+  height: 100vh;
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  background: #eef2f7;
+  overflow: hidden;
+}
+
+.pos-main-content {
+  width: 100%;
+  min-width: 0;
+  height: 100vh;
+  min-height: 100vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: #eef2f7;
+}
+
+.pos-main-content::-webkit-scrollbar {
+  width: 10px;
+}
+
+.pos-main-content::-webkit-scrollbar-track {
+  background: #e5e7eb;
+}
+
+.pos-main-content::-webkit-scrollbar-thumb {
+  background: #94a3b8;
+  border-radius: 999px;
+  border: 2px solid #e5e7eb;
+}
+
+.pos-main-content::-webkit-scrollbar-thumb:hover {
+  background: #64748b;
+}
+
+html[data-pos-theme="oscuro"] .pos-main-layout {
+  background: #020617;
+}
+
+html[data-pos-theme="oscuro"] .pos-main-content {
+  background: #020617;
+}
+
+html[data-pos-theme="oscuro"] .pos-main-content::-webkit-scrollbar-track {
+  background: #020617;
+}
+
+html[data-pos-theme="oscuro"] .pos-main-content::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-color: #020617;
+}

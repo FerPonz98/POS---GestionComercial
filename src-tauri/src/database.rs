@@ -1,8 +1,8 @@
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
 use std::fs;
+use std::path::PathBuf;
 use tauri::{AppHandle, Manager};
-
 // =========================================================
 // CONEXIÓN E INICIALIZACIÓN DE BASE DE DATOS
 // =========================================================
@@ -21,10 +21,101 @@ pub fn init_db(app: &AppHandle) -> Result<(), String> {
     let conn = Connection::open(&db_path)
         .map_err(|e| format!("Error abriendo base de datos: {}", e))?;
 
-    let schema = include_str!("../../database/schema.sql");
+    let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
 
-    conn.execute_batch(schema)
+    let schema_path = manifest_dir
+        .parent()
+        .ok_or_else(|| "No se pudo obtener la carpeta raíz del proyecto".to_string())?
+        .join("database")
+        .join("schema.sql");
+
+    if !schema_path.exists() {
+        return Err(format!(
+            "No se encontró schema.sql en: {}",
+            schema_path.display()
+        ));
+    }
+
+    let schema = fs::read_to_string(&schema_path)
+        .map_err(|e| format!("Error leyendo schema.sql: {}", e))?;
+
+    conn.execute_batch(&schema)
         .map_err(|e| format!("Error ejecutando schema.sql: {}", e))?;
+
+    conn.execute_batch(
+        "
+        ALTER TABLE configuracion_negocio
+        ADD COLUMN color_texto TEXT NOT NULL DEFAULT '#ffffff';
+        ",
+    )
+    .ok();
+
+    conn.execute_batch(
+        "
+        ALTER TABLE configuracion_negocio
+        ADD COLUMN color_menu_item TEXT NOT NULL DEFAULT '#1e293b';
+        ",
+    )
+    .ok();
+
+    conn.execute_batch(
+        "
+        CREATE TABLE IF NOT EXISTS inventario_items (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            nombre TEXT NOT NULL,
+            descripcion TEXT,
+            codigo TEXT,
+            categoria TEXT,
+            unidad TEXT NOT NULL DEFAULT 'unidad',
+            costo_compra REAL NOT NULL DEFAULT 0,
+            stock_actual REAL NOT NULL DEFAULT 0,
+            stock_minimo REAL NOT NULL DEFAULT 0,
+            imagen TEXT,
+            estado TEXT NOT NULL DEFAULT 'activo',
+            fecha_creacion TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            fecha_actualizacion TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        ",
+    )
+    .map_err(|e| format!("Error creando tabla inventario_items: {}", e))?;
+
+    conn.execute(
+        "
+        INSERT OR IGNORE INTO configuracion_negocio (
+            id,
+            nombre_negocio,
+            direccion,
+            telefono,
+            correo,
+            logo,
+            moneda,
+            impuesto,
+            qr_activo,
+            color_principal,
+            color_secundario,
+            color_texto,
+            color_menu_item,
+            modo_tema
+        ) VALUES (
+            1,
+            'Mi Negocio',
+            '',
+            '',
+            '',
+            '',
+            'Bs',
+            0,
+            1,
+            '#0080ff',
+            '#111827',
+            '#ffffff',
+            '#1e293b',
+            'claro'
+        )
+        ",
+        [],
+    )
+    .map_err(|e| format!("Error insertando configuración inicial: {}", e))?;
 
     Ok(())
 }
@@ -637,9 +728,13 @@ pub fn listar_metodos_pago(app: AppHandle) -> Result<Vec<MetodoPago>, String> {
 
     Ok(metodos)
 }
-#[derive(Debug, Serialize)]
+// =========================================================
+// CONFIGURACIÓN DEL NEGOCIO
+// =========================================================
+
+#[derive(Debug, Serialize, Deserialize)]
 pub struct ConfiguracionNegocio {
-    pub id: i64,
+    pub id: Option<i64>,
     pub nombre_negocio: String,
     pub direccion: Option<String>,
     pub telefono: Option<String>,
@@ -648,32 +743,78 @@ pub struct ConfiguracionNegocio {
     pub moneda: String,
     pub impuesto: f64,
     pub qr_activo: i64,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct NuevaConfiguracionNegocio {
-    pub nombre_negocio: String,
-    pub direccion: Option<String>,
-    pub telefono: Option<String>,
-    pub correo: Option<String>,
-    pub moneda: String,
-    pub impuesto: f64,
+    pub color_principal: String,
+    pub color_secundario: String,
+    pub color_texto: String,
+    pub color_menu_item: String,
+    pub modo_tema: String,
 }
 
 #[tauri::command]
 pub fn obtener_configuracion_negocio(app: AppHandle) -> Result<ConfiguracionNegocio, String> {
     let conn = get_connection(&app)?;
 
-    let mut stmt = conn
-        .prepare(
-            "SELECT id, nombre_negocio, direccion, telefono, correo, logo, moneda, impuesto, qr_activo
-             FROM configuracion_negocio
-             WHERE id = 1",
+    conn.execute(
+        "
+        INSERT OR IGNORE INTO configuracion_negocio (
+            id,
+            nombre_negocio,
+            direccion,
+            telefono,
+            correo,
+            logo,
+            moneda,
+            impuesto,
+            qr_activo,
+            color_principal,
+            color_secundario,
+            color_texto,
+            color_menu_item,
+            modo_tema
+        ) VALUES (
+            1,
+            'Mi Negocio',
+            '',
+            '',
+            '',
+            '',
+            'Bs',
+            0,
+            1,
+            '#0080ff',
+            '#111827',
+            '#ffffff',
+            '#1e293b',
+            'claro'
         )
-        .map_err(|e| format!("Error preparando consulta: {}", e))?;
+        ",
+        [],
+    )
+    .map_err(|e| format!("Error creando configuración inicial: {}", e))?;
 
-    let config = stmt
-        .query_row([], |row| {
+    conn.query_row(
+        "
+        SELECT
+            id,
+            nombre_negocio,
+            direccion,
+            telefono,
+            correo,
+            logo,
+            moneda,
+            impuesto,
+            qr_activo,
+            color_principal,
+            color_secundario,
+            COALESCE(color_texto, '#ffffff') AS color_texto,
+            COALESCE(color_menu_item, '#1e293b') AS color_menu_item,
+            modo_tema
+        FROM configuracion_negocio
+        WHERE id = 1
+        LIMIT 1
+        ",
+        [],
+        |row| {
             Ok(ConfiguracionNegocio {
                 id: row.get(0)?,
                 nombre_negocio: row.get(1)?,
@@ -684,17 +825,21 @@ pub fn obtener_configuracion_negocio(app: AppHandle) -> Result<ConfiguracionNego
                 moneda: row.get(6)?,
                 impuesto: row.get(7)?,
                 qr_activo: row.get(8)?,
+                color_principal: row.get(9)?,
+                color_secundario: row.get(10)?,
+                color_texto: row.get(11)?,
+                color_menu_item: row.get(12)?,
+                modo_tema: row.get(13)?,
             })
-        })
-        .map_err(|e| format!("Error obteniendo configuración: {}", e))?;
-
-    Ok(config)
+        },
+    )
+    .map_err(|e| format!("Error obteniendo configuración: {}", e))
 }
 
 #[tauri::command]
 pub fn guardar_configuracion_negocio(
     app: AppHandle,
-    config: NuevaConfiguracionNegocio,
+    config: ConfiguracionNegocio,
 ) -> Result<String, String> {
     let conn = get_connection(&app)?;
 
@@ -703,25 +848,251 @@ pub fn guardar_configuracion_negocio(
     }
 
     conn.execute(
-        "UPDATE configuracion_negocio
-         SET nombre_negocio = ?1,
-             direccion = ?2,
-             telefono = ?3,
-             correo = ?4,
-             moneda = ?5,
-             impuesto = ?6,
-             fecha_actualizacion = CURRENT_TIMESTAMP
-         WHERE id = 1",
+        "
+        INSERT INTO configuracion_negocio (
+            id,
+            nombre_negocio,
+            direccion,
+            telefono,
+            correo,
+            logo,
+            moneda,
+            impuesto,
+            qr_activo,
+            color_principal,
+            color_secundario,
+            color_texto,
+            color_menu_item,
+            modo_tema,
+            fecha_actualizacion
+        ) VALUES (
+            1,
+            ?1,
+            ?2,
+            ?3,
+            ?4,
+            ?5,
+            ?6,
+            ?7,
+            ?8,
+            ?9,
+            ?10,
+            ?11,
+            ?12,
+            ?13,
+            CURRENT_TIMESTAMP
+        )
+        ON CONFLICT(id) DO UPDATE SET
+            nombre_negocio = excluded.nombre_negocio,
+            direccion = excluded.direccion,
+            telefono = excluded.telefono,
+            correo = excluded.correo,
+            logo = excluded.logo,
+            moneda = excluded.moneda,
+            impuesto = excluded.impuesto,
+            qr_activo = excluded.qr_activo,
+            color_principal = excluded.color_principal,
+            color_secundario = excluded.color_secundario,
+            color_texto = excluded.color_texto,
+            color_menu_item = excluded.color_menu_item,
+            modo_tema = excluded.modo_tema,
+            fecha_actualizacion = CURRENT_TIMESTAMP
+        ",
         params![
             config.nombre_negocio.trim(),
             config.direccion,
             config.telefono,
             config.correo,
+            config.logo,
             config.moneda,
-            config.impuesto
+            config.impuesto,
+            config.qr_activo,
+            config.color_principal,
+            config.color_secundario,
+            config.color_texto,
+            config.color_menu_item,
+            config.modo_tema,
         ],
     )
     .map_err(|e| format!("Error guardando configuración: {}", e))?;
 
-    Ok("Configuración del negocio guardada correctamente".to_string())
+    Ok("Configuración guardada correctamente.".to_string())
+}
+
+// =========================================================
+// INVENTARIO BASE
+// =========================================================
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct InventarioItem {
+    pub id: Option<i64>,
+    pub nombre: String,
+    pub descripcion: Option<String>,
+    pub codigo: Option<String>,
+    pub categoria: Option<String>,
+    pub unidad: String,
+    pub costo_compra: f64,
+    pub stock_actual: f64,
+    pub stock_minimo: f64,
+    pub imagen: Option<String>,
+    pub estado: Option<String>,
+}
+
+#[tauri::command]
+pub fn listar_inventario_items(app: AppHandle) -> Result<Vec<InventarioItem>, String> {
+    let conn = get_connection(&app)?;
+
+    let mut stmt = conn
+        .prepare(
+            "
+            SELECT
+                id,
+                nombre,
+                descripcion,
+                codigo,
+                categoria,
+                unidad,
+                costo_compra,
+                stock_actual,
+                stock_minimo,
+                imagen,
+                estado
+            FROM inventario_items
+            WHERE estado = 'activo'
+            ORDER BY nombre ASC
+            ",
+        )
+        .map_err(|e| format!("Error preparando consulta de inventario: {}", e))?;
+
+    let rows = stmt
+        .query_map([], |row| {
+            Ok(InventarioItem {
+                id: row.get(0)?,
+                nombre: row.get(1)?,
+                descripcion: row.get(2)?,
+                codigo: row.get(3)?,
+                categoria: row.get(4)?,
+                unidad: row.get(5)?,
+                costo_compra: row.get(6)?,
+                stock_actual: row.get(7)?,
+                stock_minimo: row.get(8)?,
+                imagen: row.get(9)?,
+                estado: row.get(10)?,
+            })
+        })
+        .map_err(|e| format!("Error listando inventario: {}", e))?;
+
+    let mut resultado = Vec::new();
+
+    for row in rows {
+        resultado.push(row.map_err(|e| format!("Error leyendo inventario: {}", e))?);
+    }
+
+    Ok(resultado)
+}
+
+#[tauri::command]
+pub fn guardar_inventario_item(
+    app: AppHandle,
+    item: InventarioItem,
+) -> Result<String, String> {
+    let conn = get_connection(&app)?;
+
+    if item.nombre.trim().is_empty() {
+        return Err("El nombre del ítem es obligatorio.".to_string());
+    }
+
+    let unidad = if item.unidad.trim().is_empty() {
+        "unidad".to_string()
+    } else {
+        item.unidad.trim().to_string()
+    };
+
+    match item.id {
+        Some(id) => {
+            conn.execute(
+                "
+                UPDATE inventario_items SET
+                    nombre = ?1,
+                    descripcion = ?2,
+                    codigo = ?3,
+                    categoria = ?4,
+                    unidad = ?5,
+                    costo_compra = ?6,
+                    stock_actual = ?7,
+                    stock_minimo = ?8,
+                    imagen = ?9,
+                    fecha_actualizacion = CURRENT_TIMESTAMP
+                WHERE id = ?10
+                ",
+                params![
+                    item.nombre.trim(),
+                    item.descripcion,
+                    item.codigo,
+                    item.categoria,
+                    unidad,
+                    item.costo_compra,
+                    item.stock_actual,
+                    item.stock_minimo,
+                    item.imagen,
+                    id,
+                ],
+            )
+            .map_err(|e| format!("Error actualizando ítem de inventario: {}", e))?;
+
+            Ok("Ítem de inventario actualizado correctamente.".to_string())
+        }
+        None => {
+            conn.execute(
+                "
+                INSERT INTO inventario_items (
+                    nombre,
+                    descripcion,
+                    codigo,
+                    categoria,
+                    unidad,
+                    costo_compra,
+                    stock_actual,
+                    stock_minimo,
+                    imagen,
+                    estado
+                ) VALUES (
+                    ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 'activo'
+                )
+                ",
+                params![
+                    item.nombre.trim(),
+                    item.descripcion,
+                    item.codigo,
+                    item.categoria,
+                    unidad,
+                    item.costo_compra,
+                    item.stock_actual,
+                    item.stock_minimo,
+                    item.imagen,
+                ],
+            )
+            .map_err(|e| format!("Error creando ítem de inventario: {}", e))?;
+
+            Ok("Ítem de inventario creado correctamente.".to_string())
+        }
+    }
+}
+
+#[tauri::command]
+pub fn desactivar_inventario_item(app: AppHandle, id: i64) -> Result<String, String> {
+    let conn = get_connection(&app)?;
+
+    conn.execute(
+        "
+        UPDATE inventario_items SET
+            estado = 'inactivo',
+            fecha_actualizacion = CURRENT_TIMESTAMP
+        WHERE id = ?1
+        ",
+        params![id],
+    )
+    .map_err(|e| format!("Error desactivando ítem de inventario: {}", e))?;
+
+    Ok("Ítem de inventario desactivado correctamente.".to_string())
 }

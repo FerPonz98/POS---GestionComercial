@@ -260,9 +260,11 @@ CREATE TABLE IF NOT EXISTS configuracion_negocio (
     moneda TEXT NOT NULL DEFAULT 'Bs',
     impuesto REAL NOT NULL DEFAULT 0,
     qr_activo INTEGER NOT NULL DEFAULT 0,
-    color_principal TEXT NOT NULL DEFAULT '#2563eb',
-    color_secundario TEXT NOT NULL DEFAULT '#1e293b',
-    modo_tema TEXT NOT NULL DEFAULT 'claro',
+color_principal TEXT NOT NULL DEFAULT '#2563eb',
+color_secundario TEXT NOT NULL DEFAULT '#1e293b',
+color_texto TEXT NOT NULL DEFAULT '#ffffff',
+color_menu_item TEXT NOT NULL DEFAULT '#1e293b',
+modo_tema TEXT NOT NULL DEFAULT 'claro',
     fecha_actualizacion TEXT
 );
 
