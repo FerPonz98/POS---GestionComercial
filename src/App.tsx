@@ -8,6 +8,7 @@ import type { Vista } from "./components/Sidebar";
 import Dashboard from "./pages/Dashboard";
 import Configuracion from "./pages/Configuracion";
 import Inventario from "./pages/Inventario";
+import Usuarios from "./pages/Usuarios";
 
 const nombresVista: Record<Vista, string> = {
   dashboard: "Dashboard",
@@ -16,6 +17,7 @@ const nombresVista: Record<Vista, string> = {
   inventario: "Inventario",
   caja: "Caja",
   reportes: "Reportes",
+  usuarios: "Usuarios",
   configuracion: "Configuración",
 };
 
@@ -26,6 +28,7 @@ const descripcionVista: Record<Vista, string> = {
   inventario: "Control de stock y existencias.",
   caja: "Apertura, cierre y movimientos de caja.",
   reportes: "Reportes de ventas, inventario y caja.",
+  usuarios: "Administración de usuarios, roles y permisos.",
   configuracion: "Datos y apariencia del negocio.",
 };
 
@@ -52,6 +55,9 @@ function App() {
 
       case "inventario":
         return <Inventario />;
+
+      case "usuarios":
+        return <Usuarios />;
 
       case "configuracion":
         return <Configuracion />;

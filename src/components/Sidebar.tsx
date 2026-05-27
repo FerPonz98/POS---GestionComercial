@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { invoke } from "@tauri-apps/api/core";
 
 import "./Sidebar.css";
@@ -10,6 +10,7 @@ export type Vista =
   | "inventario"
   | "caja"
   | "reportes"
+  | "usuarios"
   | "configuracion";
 
 type MenuItem = {
@@ -32,6 +33,7 @@ type UsuarioActual = {
   id: number;
   nombre: string;
   usuario: string;
+  rol_id?: number;
   rol: string;
 };
 
@@ -107,6 +109,17 @@ function IconReportes() {
   );
 }
 
+function IconUsuarios() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+    </svg>
+  );
+}
+
 function IconConfiguracion() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -123,6 +136,7 @@ const menuItems: MenuItem[] = [
   { nombre: "Inventario", vista: "inventario", icono: <IconInventario /> },
   { nombre: "Caja", vista: "caja", icono: <IconCaja /> },
   { nombre: "Reportes", vista: "reportes", icono: <IconReportes /> },
+  { nombre: "Usuarios", vista: "usuarios", icono: <IconUsuarios /> },
   {
     nombre: "Configuración",
     vista: "configuracion",
@@ -133,10 +147,32 @@ const menuItems: MenuItem[] = [
 function Sidebar({ vistaActiva, cambiarVista }: SidebarProps) {
   const [nombreNegocio, setNombreNegocio] = useState("GestiónComercial");
   const [logo, setLogo] = useState<string | null>(null);
-  const [sidebarReducido, setSidebarReducido] = useState(false);
+  const [sidebarReducido, setSidebarReducido] = useState(true);
   const [usuarioActual, setUsuarioActual] = useState<UsuarioActual | null>(
     null,
   );
+
+  const sidebarTimeoutRef = useRef<number | null>(null);
+
+  function limpiarTimeoutSidebar() {
+    if (sidebarTimeoutRef.current !== null) {
+      window.clearTimeout(sidebarTimeoutRef.current);
+      sidebarTimeoutRef.current = null;
+    }
+  }
+
+  function expandirSidebarPorMouse() {
+    limpiarTimeoutSidebar();
+    setSidebarReducido(false);
+  }
+
+  function reducirSidebarPorMouse() {
+    limpiarTimeoutSidebar();
+
+    sidebarTimeoutRef.current = window.setTimeout(() => {
+      setSidebarReducido(true);
+    }, 250);
+  }
 
   async function cargarConfiguracionSidebar() {
     try {
@@ -162,6 +198,7 @@ function Sidebar({ vistaActiva, cambiarVista }: SidebarProps) {
         id: 1,
         nombre: "Administrador",
         usuario: "admin",
+        rol_id: 1,
         rol: "Administrador",
       });
     }
@@ -177,6 +214,8 @@ function Sidebar({ vistaActiva, cambiarVista }: SidebarProps) {
     );
 
     return () => {
+      limpiarTimeoutSidebar();
+
       window.removeEventListener(
         "pos-configuracion-actualizada",
         cargarConfiguracionSidebar,
@@ -210,7 +249,11 @@ function Sidebar({ vistaActiva, cambiarVista }: SidebarProps) {
   }
 
   return (
-    <aside className={`pos-sidebar ${sidebarReducido ? "reducido" : ""}`}>
+    <aside
+      className={`pos-sidebar ${sidebarReducido ? "reducido" : ""}`}
+      onMouseEnter={expandirSidebarPorMouse}
+      onMouseLeave={reducirSidebarPorMouse}
+    >
       <div className="pos-sidebar-brand">
         <div className="pos-sidebar-logo">
           {logo ? (
@@ -224,16 +267,6 @@ function Sidebar({ vistaActiva, cambiarVista }: SidebarProps) {
           <h1>{nombreNegocio || "GestiónComercial"}</h1>
           <p>Gestión comercial</p>
         </div>
-
-        <button
-          type="button"
-          className="pos-sidebar-toggle"
-          onClick={() => setSidebarReducido((actual) => !actual)}
-          title={sidebarReducido ? "Expandir menú" : "Reducir menú"}
-          aria-label={sidebarReducido ? "Expandir menú" : "Reducir menú"}
-        >
-          {sidebarReducido ? "›" : "‹"}
-        </button>
       </div>
 
       <nav className="pos-sidebar-menu">

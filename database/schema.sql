@@ -13,7 +13,7 @@ PRAGMA foreign_keys = ON;
 CREATE TABLE IF NOT EXISTS roles (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     nombre TEXT NOT NULL UNIQUE,
-    descripcion TEXT,
+    descripcion TEXT NOT NULL DEFAULT '',
     fecha_creacion TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -21,11 +21,23 @@ CREATE TABLE IF NOT EXISTS usuarios (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     nombre TEXT NOT NULL,
     usuario TEXT NOT NULL UNIQUE,
-    password_hash TEXT NOT NULL,
-    rol_id INTEGER NOT NULL,
+    password_hash TEXT NOT NULL DEFAULT '',
+    rol_id INTEGER NOT NULL DEFAULT 1,
     estado TEXT NOT NULL DEFAULT 'activo',
+
+    -- Datos opcionales del usuario
+    correo TEXT,
+    telefono TEXT,
+    documento TEXT,
+    cargo TEXT,
+    observaciones TEXT,
+    fecha_expiracion TEXT,
+
+    -- Control de acceso
     ultimo_acceso TEXT,
     fecha_creacion TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    fecha_actualizacion TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
     FOREIGN KEY (rol_id) REFERENCES roles(id)
 );
 
@@ -37,6 +49,7 @@ CREATE TABLE IF NOT EXISTS permisos (
     puede_crear INTEGER NOT NULL DEFAULT 0,
     puede_editar INTEGER NOT NULL DEFAULT 0,
     puede_eliminar INTEGER NOT NULL DEFAULT 0,
+    UNIQUE(rol_id, modulo),
     FOREIGN KEY (rol_id) REFERENCES roles(id)
 );
 
@@ -260,11 +273,13 @@ CREATE TABLE IF NOT EXISTS configuracion_negocio (
     moneda TEXT NOT NULL DEFAULT 'Bs',
     impuesto REAL NOT NULL DEFAULT 0,
     qr_activo INTEGER NOT NULL DEFAULT 0,
-color_principal TEXT NOT NULL DEFAULT '#2563eb',
-color_secundario TEXT NOT NULL DEFAULT '#1e293b',
-color_texto TEXT NOT NULL DEFAULT '#ffffff',
-color_menu_item TEXT NOT NULL DEFAULT '#1e293b',
-modo_tema TEXT NOT NULL DEFAULT 'claro',
+
+    color_principal TEXT NOT NULL DEFAULT '#2563eb',
+    color_secundario TEXT NOT NULL DEFAULT '#1e293b',
+    color_texto TEXT NOT NULL DEFAULT '#ffffff',
+    color_menu_item TEXT NOT NULL DEFAULT '#1e293b',
+    modo_tema TEXT NOT NULL DEFAULT 'claro',
+
     fecha_actualizacion TEXT
 );
 
@@ -333,7 +348,7 @@ CREATE TABLE IF NOT EXISTS logs (
     usuario_id INTEGER,
     accion TEXT NOT NULL,
     modulo TEXT NOT NULL,
-    descripcion TEXT,
+    descripcion TEXT NOT NULL DEFAULT '',
     fecha TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
 );
@@ -371,7 +386,7 @@ INSERT OR IGNORE INTO unidades (id, nombre, abreviatura, tipo) VALUES
 (8, 'Mililitro', 'ml', 'volumen'),
 (9, 'Porción', 'porc', 'cantidad');
 
-INSERT OR IGNORE INTO conversiones_unidades 
+INSERT OR IGNORE INTO conversiones_unidades
 (id, unidad_origen_id, unidad_destino_id, factor_conversion) VALUES
 (1, 4, 5, 1000),
 (2, 5, 6, 1000),
@@ -399,7 +414,12 @@ INSERT OR IGNORE INTO configuracion_negocio (
     logo,
     moneda,
     impuesto,
-    qr_activo
+    qr_activo,
+    color_principal,
+    color_secundario,
+    color_texto,
+    color_menu_item,
+    modo_tema
 ) VALUES (
     1,
     'Mi Negocio',
@@ -409,52 +429,68 @@ INSERT OR IGNORE INTO configuracion_negocio (
     '',
     'Bs',
     0,
-    0
+    0,
+    '#2563eb',
+    '#1e293b',
+    '#ffffff',
+    '#1e293b',
+    'claro'
 );
 
 -- =========================================================
 -- 16. ÍNDICES PARA MEJOR RENDIMIENTO
 -- =========================================================
 
-CREATE INDEX IF NOT EXISTS idx_productos_nombre 
+CREATE INDEX IF NOT EXISTS idx_productos_nombre
 ON productos(nombre);
 
-CREATE INDEX IF NOT EXISTS idx_productos_codigo_barras 
+CREATE INDEX IF NOT EXISTS idx_productos_codigo_barras
 ON productos(codigo_barras);
 
-CREATE INDEX IF NOT EXISTS idx_productos_categoria 
+CREATE INDEX IF NOT EXISTS idx_productos_categoria
 ON productos(categoria_id);
 
-CREATE INDEX IF NOT EXISTS idx_ventas_fecha 
+CREATE INDEX IF NOT EXISTS idx_ventas_fecha
 ON ventas(fecha);
 
-CREATE INDEX IF NOT EXISTS idx_ventas_usuario 
+CREATE INDEX IF NOT EXISTS idx_ventas_usuario
 ON ventas(usuario_id);
 
-CREATE INDEX IF NOT EXISTS idx_ventas_metodo_pago 
+CREATE INDEX IF NOT EXISTS idx_ventas_metodo_pago
 ON ventas(metodo_pago_id);
 
-CREATE INDEX IF NOT EXISTS idx_detalle_ventas_venta 
+CREATE INDEX IF NOT EXISTS idx_detalle_ventas_venta
 ON detalle_ventas(venta_id);
 
-CREATE INDEX IF NOT EXISTS idx_detalle_ventas_producto 
+CREATE INDEX IF NOT EXISTS idx_detalle_ventas_producto
 ON detalle_ventas(producto_id);
 
-CREATE INDEX IF NOT EXISTS idx_inventario_producto 
+CREATE INDEX IF NOT EXISTS idx_inventario_producto
 ON inventario_movimientos(producto_id);
 
-CREATE INDEX IF NOT EXISTS idx_logs_usuario 
+CREATE INDEX IF NOT EXISTS idx_logs_usuario
 ON logs(usuario_id);
 
-CREATE INDEX IF NOT EXISTS idx_logs_fecha 
+CREATE INDEX IF NOT EXISTS idx_logs_fecha
 ON logs(fecha);
 
-CREATE INDEX IF NOT EXISTS idx_archivos_entidad 
+CREATE INDEX IF NOT EXISTS idx_archivos_entidad
 ON archivos_multimedia(entidad_tipo, entidad_id);
 
-CREATE INDEX IF NOT EXISTS idx_comprobantes_qr_venta 
+CREATE INDEX IF NOT EXISTS idx_comprobantes_qr_venta
 ON comprobantes_qr(venta_id);
 
-CREATE INDEX IF NOT EXISTS idx_backups_fecha 
+CREATE INDEX IF NOT EXISTS idx_backups_fecha
 ON backups(fecha_creacion);
 
+CREATE UNIQUE INDEX IF NOT EXISTS idx_permisos_rol_modulo_unique
+ON permisos(rol_id, modulo);
+
+CREATE INDEX IF NOT EXISTS idx_usuarios_usuario
+ON usuarios(usuario);
+
+CREATE INDEX IF NOT EXISTS idx_usuarios_rol
+ON usuarios(rol_id);
+
+CREATE INDEX IF NOT EXISTS idx_usuarios_estado
+ON usuarios(estado);
