@@ -26,7 +26,9 @@ pub fn run() {
             database::guardar_configuracion_negocio,
 
             // Usuario actual / sesión
+            database::login_usuario,
             database::obtener_usuario_actual,
+            database::listar_permisos_rol,
 
             // Inventario base
             database::listar_inventario_items,

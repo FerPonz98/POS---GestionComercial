@@ -1,7 +1,8 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { invoke } from "@tauri-apps/api/core";
 
 import "./Sidebar.css";
+import type { UsuarioSesion } from "../pages/Login";
 
 export type Vista =
   | "dashboard"
@@ -21,18 +22,13 @@ type MenuItem = {
 type SidebarProps = {
   vistaActiva: Vista;
   cambiarVista: (vista: Vista) => void;
+  usuarioActual: UsuarioSesion;
+  onLogout: () => void;
 };
 
 type ConfiguracionSidebar = {
   nombre_negocio: string;
   logo?: string | null;
-};
-
-type UsuarioActual = {
-  id: number;
-  nombre: string;
-  usuario: string;
-  rol: string;
 };
 
 /* ===================================================== */
@@ -130,13 +126,37 @@ const menuItems: MenuItem[] = [
   },
 ];
 
-function Sidebar({ vistaActiva, cambiarVista }: SidebarProps) {
+function Sidebar({
+  vistaActiva,
+  cambiarVista,
+  usuarioActual,
+  onLogout,
+}: SidebarProps) {
   const [nombreNegocio, setNombreNegocio] = useState("GestiónComercial");
   const [logo, setLogo] = useState<string | null>(null);
   const [sidebarReducido, setSidebarReducido] = useState(false);
-  const [usuarioActual, setUsuarioActual] = useState<UsuarioActual | null>(
-    null,
-  );
+
+  const sidebarTimeoutRef = useRef<number | null>(null);
+
+  function limpiarTimeoutSidebar() {
+    if (sidebarTimeoutRef.current !== null) {
+      window.clearTimeout(sidebarTimeoutRef.current);
+      sidebarTimeoutRef.current = null;
+    }
+  }
+
+  function expandirSidebarPorMouse() {
+    limpiarTimeoutSidebar();
+    setSidebarReducido(false);
+  }
+
+  function reducirSidebarPorMouse() {
+    limpiarTimeoutSidebar();
+
+    sidebarTimeoutRef.current = window.setTimeout(() => {
+      setSidebarReducido(true);
+    }, 250);
+  }
 
   async function cargarConfiguracionSidebar() {
     try {
@@ -151,25 +171,8 @@ function Sidebar({ vistaActiva, cambiarVista }: SidebarProps) {
     }
   }
 
-  async function cargarUsuarioActual() {
-    try {
-      const data = await invoke<UsuarioActual>("obtener_usuario_actual");
-      setUsuarioActual(data);
-    } catch (error) {
-      console.error("No se pudo cargar usuario actual:", error);
-
-      setUsuarioActual({
-        id: 1,
-        nombre: "Administrador",
-        usuario: "admin",
-        rol: "Administrador",
-      });
-    }
-  }
-
   useEffect(() => {
     cargarConfiguracionSidebar();
-    cargarUsuarioActual();
 
     window.addEventListener(
       "pos-configuracion-actualizada",
@@ -177,6 +180,8 @@ function Sidebar({ vistaActiva, cambiarVista }: SidebarProps) {
     );
 
     return () => {
+      limpiarTimeoutSidebar();
+
       window.removeEventListener(
         "pos-configuracion-actualizada",
         cargarConfiguracionSidebar,
@@ -194,7 +199,7 @@ function Sidebar({ vistaActiva, cambiarVista }: SidebarProps) {
       .toUpperCase() || "GC";
 
   const nombreUsuario = usuarioActual?.nombre || "Administrador";
-  const rolUsuario = usuarioActual?.rol || "Administrador";
+  const rolUsuario = usuarioActual?.rol_nombre || "Administrador";
 
   const inicialesUsuario =
     nombreUsuario
@@ -210,7 +215,11 @@ function Sidebar({ vistaActiva, cambiarVista }: SidebarProps) {
   }
 
   return (
-    <aside className={`pos-sidebar ${sidebarReducido ? "reducido" : ""}`}>
+    <aside
+      className={`pos-sidebar ${sidebarReducido ? "reducido" : ""}`}
+      onMouseEnter={expandirSidebarPorMouse}
+      onMouseLeave={reducirSidebarPorMouse}
+    >
       <div className="pos-sidebar-brand">
         <div className="pos-sidebar-logo">
           {logo ? (
@@ -224,16 +233,6 @@ function Sidebar({ vistaActiva, cambiarVista }: SidebarProps) {
           <h1>{nombreNegocio || "GestiónComercial"}</h1>
           <p>Gestión comercial</p>
         </div>
-
-        <button
-          type="button"
-          className="pos-sidebar-toggle"
-          onClick={() => setSidebarReducido((actual) => !actual)}
-          title={sidebarReducido ? "Expandir menú" : "Reducir menú"}
-          aria-label={sidebarReducido ? "Expandir menú" : "Reducir menú"}
-        >
-          {sidebarReducido ? "›" : "‹"}
-        </button>
       </div>
 
       <nav className="pos-sidebar-menu">
@@ -254,14 +253,20 @@ function Sidebar({ vistaActiva, cambiarVista }: SidebarProps) {
       </nav>
 
       <div className="pos-sidebar-footer">
-        <div className="pos-sidebar-footer-icon">
-          <span>{inicialesUsuario}</span>
+        <div className="pos-sidebar-footer-top">
+          <div className="pos-sidebar-footer-icon">
+            <span>{inicialesUsuario}</span>
+          </div>
+
+          <div className="pos-sidebar-footer-text">
+            <p>{rolUsuario}</p>
+            <strong>{nombreUsuario}</strong>
+          </div>
         </div>
 
-        <div className="pos-sidebar-footer-text">
-          <p>{rolUsuario}</p>
-          <strong>{nombreUsuario}</strong>
-        </div>
+        <button type="button" className="pos-sidebar-logout" onClick={onLogout}>
+          Cerrar sesión
+        </button>
       </div>
     </aside>
   );

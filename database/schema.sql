@@ -24,8 +24,15 @@ CREATE TABLE IF NOT EXISTS usuarios (
     password_hash TEXT NOT NULL,
     rol_id INTEGER NOT NULL,
     estado TEXT NOT NULL DEFAULT 'activo',
+    correo TEXT,
+    telefono TEXT,
+    documento TEXT,
+    cargo TEXT,
+    observaciones TEXT,
+    fecha_expiracion TEXT,
     ultimo_acceso TEXT,
     fecha_creacion TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    fecha_actualizacion TEXT,
     FOREIGN KEY (rol_id) REFERENCES roles(id)
 );
 
@@ -37,6 +44,7 @@ CREATE TABLE IF NOT EXISTS permisos (
     puede_crear INTEGER NOT NULL DEFAULT 0,
     puede_editar INTEGER NOT NULL DEFAULT 0,
     puede_eliminar INTEGER NOT NULL DEFAULT 0,
+    UNIQUE(rol_id, modulo),
     FOREIGN KEY (rol_id) REFERENCES roles(id)
 );
 
@@ -260,11 +268,15 @@ CREATE TABLE IF NOT EXISTS configuracion_negocio (
     moneda TEXT NOT NULL DEFAULT 'Bs',
     impuesto REAL NOT NULL DEFAULT 0,
     qr_activo INTEGER NOT NULL DEFAULT 0,
-color_principal TEXT NOT NULL DEFAULT '#2563eb',
-color_secundario TEXT NOT NULL DEFAULT '#1e293b',
-color_texto TEXT NOT NULL DEFAULT '#ffffff',
-color_menu_item TEXT NOT NULL DEFAULT '#1e293b',
-modo_tema TEXT NOT NULL DEFAULT 'claro',
+    color_principal TEXT NOT NULL DEFAULT '#2563eb',
+    color_secundario TEXT NOT NULL DEFAULT '#1e293b',
+    color_texto TEXT NOT NULL DEFAULT '#ffffff',
+    color_menu_item TEXT NOT NULL DEFAULT '#1e293b',
+    modo_tema TEXT NOT NULL DEFAULT 'claro',
+    login_mensaje TEXT NOT NULL DEFAULT 'Sistema local y seguro para tu negocio',
+    login_fondo_color TEXT NOT NULL DEFAULT '#eef7ff',
+    login_tarjeta_color TEXT NOT NULL DEFAULT '#ffffff',
+    login_texto_color TEXT NOT NULL DEFAULT '#0f172a',
     fecha_actualizacion TEXT
 );
 
@@ -457,4 +469,3 @@ ON comprobantes_qr(venta_id);
 
 CREATE INDEX IF NOT EXISTS idx_backups_fecha 
 ON backups(fecha_creacion);
-
