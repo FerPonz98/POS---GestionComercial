@@ -25,7 +25,6 @@ CREATE TABLE IF NOT EXISTS usuarios (
     rol_id INTEGER NOT NULL DEFAULT 1,
     estado TEXT NOT NULL DEFAULT 'activo',
 
-    -- Datos opcionales del usuario
     correo TEXT,
     telefono TEXT,
     documento TEXT,
@@ -33,7 +32,6 @@ CREATE TABLE IF NOT EXISTS usuarios (
     observaciones TEXT,
     fecha_expiracion TEXT,
 
-    -- Control de acceso
     ultimo_acceso TEXT,
     fecha_creacion TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     fecha_actualizacion TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -69,7 +67,7 @@ CREATE TABLE IF NOT EXISTS unidades (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     nombre TEXT NOT NULL,
     abreviatura TEXT NOT NULL UNIQUE,
-    tipo TEXT NOT NULL,
+    tipo TEXT NOT NULL DEFAULT 'Cantidad',
     estado TEXT NOT NULL DEFAULT 'activo',
     fecha_creacion TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -216,6 +214,63 @@ CREATE TABLE IF NOT EXISTS movimientos_caja (
 -- =========================================================
 -- 7. INVENTARIO
 -- =========================================================
+
+CREATE TABLE IF NOT EXISTS inventario_items (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nombre TEXT NOT NULL,
+    descripcion TEXT,
+    codigo TEXT,
+    codigo_barras TEXT,
+    categoria TEXT,
+
+    -- Unidad principal/base del stock.
+    -- Ejemplo: unidad, ml, L, kg, g.
+    unidad TEXT NOT NULL DEFAULT 'unidad',
+
+    -- Campos antiguos mantenidos por compatibilidad.
+    -- La nueva lógica usa inventario_compras para registrar compras.
+    cantidad_compra REAL NOT NULL DEFAULT 0,
+    unidad_compra TEXT NOT NULL DEFAULT 'unidad',
+    contenido_por_unidad REAL NOT NULL DEFAULT 1,
+    unidad_contenido TEXT NOT NULL DEFAULT 'unidad',
+    unidad_principal TEXT NOT NULL DEFAULT 'unidad',
+    costo_compra REAL NOT NULL DEFAULT 0,
+
+    -- Stock acumulado. Se aumenta al registrar compras.
+    stock_actual REAL NOT NULL DEFAULT 0,
+    stock_minimo REAL NOT NULL DEFAULT 0,
+
+    imagen TEXT,
+    estado TEXT NOT NULL DEFAULT 'activo',
+    fecha_creacion TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    fecha_actualizacion TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS inventario_compras (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    inventario_item_id INTEGER NOT NULL,
+
+    -- Ejemplo: compré 10 botellas.
+    cantidad_compra REAL NOT NULL DEFAULT 0,
+    unidad_compra TEXT NOT NULL DEFAULT 'unidad',
+
+    -- Ejemplo: cada botella contiene 2 L o 2000 ml.
+    contenido_por_unidad REAL NOT NULL DEFAULT 1,
+    unidad_contenido TEXT NOT NULL DEFAULT 'unidad',
+
+    -- Costo total de esta compra. Puede variar en cada compra.
+    costo_compra REAL NOT NULL DEFAULT 0,
+
+    -- cantidad_compra * contenido_por_unidad.
+    stock_agregado REAL NOT NULL DEFAULT 0,
+
+    fecha_compra TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    observacion TEXT,
+    estado TEXT NOT NULL DEFAULT 'activo',
+    fecha_creacion TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    FOREIGN KEY (inventario_item_id) REFERENCES inventario_items(id)
+);
 
 CREATE TABLE IF NOT EXISTS inventario_movimientos (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -376,21 +431,24 @@ INSERT OR IGNORE INTO roles (id, nombre, descripcion) VALUES
 (4, 'Supervisor', 'Acceso a reportes y supervisión');
 
 INSERT OR IGNORE INTO unidades (id, nombre, abreviatura, tipo) VALUES
-(1, 'Unidad', 'unid', 'cantidad'),
-(2, 'Caja', 'caja', 'cantidad'),
-(3, 'Paquete', 'paq', 'cantidad'),
-(4, 'Kilogramo', 'kg', 'peso'),
-(5, 'Gramo', 'g', 'peso'),
-(6, 'Miligramo', 'mg', 'peso'),
-(7, 'Litro', 'L', 'volumen'),
-(8, 'Mililitro', 'ml', 'volumen'),
-(9, 'Porción', 'porc', 'cantidad');
+(1, 'Unidad', 'unid', 'Cantidad'),
+(2, 'Bolsa', 'bolsa', 'Cantidad'),
+(3, 'Caja', 'caja', 'Cantidad'),
+(4, 'Paquete', 'paq', 'Cantidad'),
+(5, 'Botella', 'bot', 'Cantidad'),
+(6, 'Bidón', 'bidon', 'Cantidad'),
+(7, 'Porción', 'porc', 'Cantidad'),
+(8, 'Kilogramo', 'kg', 'Peso'),
+(9, 'Gramo', 'g', 'Peso'),
+(10, 'Miligramo', 'mg', 'Peso'),
+(11, 'Litro', 'L', 'Volumen'),
+(12, 'Mililitro', 'ml', 'Volumen');
 
 INSERT OR IGNORE INTO conversiones_unidades
 (id, unidad_origen_id, unidad_destino_id, factor_conversion) VALUES
-(1, 4, 5, 1000),
-(2, 5, 6, 1000),
-(3, 7, 8, 1000);
+(1, 8, 9, 1000),
+(2, 9, 10, 1000),
+(3, 11, 12, 1000);
 
 INSERT OR IGNORE INTO metodos_pago (id, nombre, estado) VALUES
 (1, 'Efectivo', 'activo'),
@@ -468,6 +526,23 @@ ON detalle_ventas(producto_id);
 CREATE INDEX IF NOT EXISTS idx_inventario_producto
 ON inventario_movimientos(producto_id);
 
+CREATE INDEX IF NOT EXISTS idx_inventario_items_nombre
+ON inventario_items(nombre);
+
+CREATE INDEX IF NOT EXISTS idx_inventario_items_codigo
+ON inventario_items(codigo);
+
+
+
+CREATE INDEX IF NOT EXISTS idx_inventario_items_estado
+ON inventario_items(estado);
+
+CREATE INDEX IF NOT EXISTS idx_inventario_compras_item
+ON inventario_compras(inventario_item_id);
+
+CREATE INDEX IF NOT EXISTS idx_inventario_compras_fecha
+ON inventario_compras(fecha_compra);
+
 CREATE INDEX IF NOT EXISTS idx_logs_usuario
 ON logs(usuario_id);
 
@@ -482,6 +557,9 @@ ON comprobantes_qr(venta_id);
 
 CREATE INDEX IF NOT EXISTS idx_backups_fecha
 ON backups(fecha_creacion);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_conversion_unidad_unique
+ON conversiones_unidades(unidad_origen_id, unidad_destino_id);
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_permisos_rol_modulo_unique
 ON permisos(rol_id, modulo);

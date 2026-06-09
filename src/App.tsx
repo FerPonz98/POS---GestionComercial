@@ -9,6 +9,7 @@ import Dashboard from "./pages/Dashboard";
 import Configuracion from "./pages/Configuracion";
 import Inventario from "./pages/Inventario";
 import Usuarios from "./pages/Usuarios";
+import Productos from "./pages/Productos";
 
 const nombresVista: Record<Vista, string> = {
   dashboard: "Dashboard",
@@ -24,7 +25,7 @@ const nombresVista: Record<Vista, string> = {
 const descripcionVista: Record<Vista, string> = {
   dashboard: "Resumen general del negocio.",
   pos: "Pantalla para registrar ventas.",
-  productos: "Gestión de productos simples y compuestos.",
+  productos: "Catálogo de productos disponibles para la venta.",
   inventario: "Control de stock y existencias.",
   caja: "Apertura, cierre y movimientos de caja.",
   reportes: "Reportes de ventas, inventario y caja.",
@@ -53,6 +54,9 @@ function App() {
       case "dashboard":
         return <Dashboard />;
 
+      case "productos":
+        return <Productos />;
+
       case "inventario":
         return <Inventario />;
 
@@ -63,7 +67,6 @@ function App() {
         return <Configuracion />;
 
       case "pos":
-      case "productos":
       case "caja":
       case "reportes":
         return <ModuloPendiente vista={vistaActiva} />;

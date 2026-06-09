@@ -18,14 +18,11 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            // Prueba de conexión
             database::probar_db,
 
-            // Configuración del negocio
             database::obtener_configuracion_negocio,
             database::guardar_configuracion_negocio,
 
-            // Usuarios / roles / permisos / sesión
             database::obtener_usuario_actual,
             database::login_usuario,
             database::listar_roles,
@@ -36,40 +33,52 @@ pub fn run() {
             database::listar_permisos_rol,
             database::guardar_permisos_rol,
 
-            // Inventario base
             database::listar_inventario_items,
             database::guardar_inventario_item,
             database::desactivar_inventario_item,
 
-            // Categorías
+            database::listar_compras_inventario_item,
+            database::registrar_compra_inventario,
+            database::actualizar_compra_inventario,
+            database::eliminar_compra_inventario,
+
             database::listar_categorias,
             database::crear_categoria,
             database::actualizar_categoria,
             database::desactivar_categoria,
 
-            // Unidades
             database::listar_unidades,
             database::crear_unidad,
+            database::actualizar_unidad,
+            database::desactivar_unidad,
 
-            // Productos
+            database::listar_conversiones_unidades,
+            database::guardar_conversion_unidad,
+            database::eliminar_conversion_unidad,
+
             database::listar_productos,
             database::crear_producto,
             database::desactivar_producto,
 
-            // Productos compuestos / recetas
             database::listar_receta_producto,
             database::agregar_insumo_receta,
             database::eliminar_insumo_receta,
 
-            // Clientes
+            database::listar_productos_venta,
+            database::guardar_producto_venta,
+            database::desactivar_producto_venta,
+            database::listar_receta_producto_venta,
+            database::guardar_receta_producto_venta,
+            database::eliminar_receta_producto_venta,
+
+            database::crear_venta,
+
             database::listar_clientes,
             database::crear_cliente,
 
-            // Proveedores
             database::listar_proveedores,
             database::crear_proveedor,
 
-            // Métodos de pago
             database::listar_metodos_pago,
         ])
         .run(tauri::generate_context!())
