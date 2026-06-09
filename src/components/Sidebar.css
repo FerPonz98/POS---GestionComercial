@@ -341,43 +341,50 @@
 }
 
 /* ===================================================== */
-/* FOOTER */
+/* FOOTER / USUARIO / CERRAR SESIÓN */
 /* ===================================================== */
 
 .pos-sidebar-footer {
   width: 100%;
   margin-top: auto;
   padding: 12px;
-  border-radius: 16px;
+  border-radius: 18px;
   background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   color: var(--sidebar-text);
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.pos-sidebar-footer-top {
+  width: 100%;
   display: flex;
   align-items: center;
   gap: 10px;
-  overflow: hidden;
+  min-width: 0;
 }
 
 .pos-sidebar-footer-icon {
-  width: 36px;
-  height: 36px;
-  min-width: 36px;
-  max-width: 36px;
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  max-width: 38px;
   display: grid;
   place-items: center;
-  border-radius: 12px;
+  border-radius: 13px;
   background: var(--sidebar-primary);
   color: var(--sidebar-text);
-  font-size: 12px;
-  font-weight: 900;
   overflow: hidden;
 }
 
 .pos-sidebar-footer-icon img {
   width: 100%;
   height: 100%;
-  max-width: 36px;
-  max-height: 36px;
+  max-width: 38px;
+  max-height: 38px;
   object-fit: cover;
   display: block;
 }
@@ -391,41 +398,74 @@
 .pos-sidebar-footer-text {
   min-width: 0;
   overflow: hidden;
+  display: grid;
+  gap: 2px;
   transition:
     opacity 0.2s ease,
     width 0.2s ease,
     transform 0.2s ease;
 }
 
-.pos-sidebar-footer p {
-  margin: 0 0 4px;
+.pos-sidebar-footer-text p {
+  margin: 0;
   color: var(--sidebar-text);
   opacity: 0.75;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: 800;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.pos-sidebar-footer strong {
+.pos-sidebar-footer-text strong {
   color: var(--sidebar-text);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 900;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
+.pos-sidebar-logout {
+  width: 100%;
+  height: 36px;
+  border: none;
+  border-radius: 12px;
+  background: rgba(239, 68, 68, 0.95);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+  box-shadow: 0 12px 24px rgba(239, 68, 68, 0.22);
+}
+
+.pos-sidebar-logout:hover {
+  background: #dc2626;
+  transform: translateY(-1px);
+  box-shadow: 0 14px 28px rgba(239, 68, 68, 0.28);
+}
+
+/* Footer cuando el sidebar está reducido */
 .pos-sidebar.reducido .pos-sidebar-footer {
   width: 52px;
-  height: 52px;
+  min-height: 52px;
   padding: 8px;
   justify-content: center;
+  place-items: center;
   border-radius: 16px;
 }
 
-.pos-sidebar.reducido .pos-sidebar-footer-text {
-  width: 0;
-  opacity: 0;
-  transform: translateX(-8px);
-  pointer-events: none;
+.pos-sidebar.reducido .pos-sidebar-footer-top {
+  justify-content: center;
+}
+
+.pos-sidebar.reducido .pos-sidebar-footer-text,
+.pos-sidebar.reducido .pos-sidebar-logout {
+  display: none;
 }
 
 /* Seguridad para que ninguna imagen del sidebar se agrande */
@@ -489,13 +529,19 @@
 
   .pos-sidebar-footer {
     width: 52px;
-    height: 52px;
+    min-height: 52px;
     padding: 8px;
     justify-content: center;
+    place-items: center;
     border-radius: 16px;
   }
 
-  .pos-sidebar-footer-text {
+  .pos-sidebar-footer-top {
+    justify-content: center;
+  }
+
+  .pos-sidebar-footer-text,
+  .pos-sidebar-logout {
     display: none;
   }
 }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import "./App.css";
 
@@ -10,6 +10,7 @@ import Configuracion from "./pages/Configuracion";
 import Inventario from "./pages/Inventario";
 import Usuarios from "./pages/Usuarios";
 import Productos from "./pages/Productos";
+import Login, { type UsuarioSesion } from "./pages/Login";
 
 const nombresVista: Record<Vista, string> = {
   dashboard: "Dashboard",
@@ -48,6 +49,32 @@ function ModuloPendiente({ vista }: { vista: Vista }) {
 
 function App() {
   const [vistaActiva, setVistaActiva] = useState<Vista>("dashboard");
+  const [usuarioActual, setUsuarioActual] = useState<UsuarioSesion | null>(
+    null,
+  );
+  const [cargandoSesion, setCargandoSesion] = useState(true);
+
+  useEffect(() => {
+    const usuarioGuardado = localStorage.getItem("usuario_actual");
+
+    if (usuarioGuardado) {
+      try {
+        const usuarioParseado = JSON.parse(usuarioGuardado) as UsuarioSesion;
+        setUsuarioActual(usuarioParseado);
+      } catch {
+        localStorage.removeItem("usuario_actual");
+        setUsuarioActual(null);
+      }
+    }
+
+    setCargandoSesion(false);
+  }, []);
+
+  function cerrarSesion() {
+    localStorage.removeItem("usuario_actual");
+    setUsuarioActual(null);
+    setVistaActiva("dashboard");
+  }
 
   function renderizarVista() {
     switch (vistaActiva) {
@@ -76,8 +103,28 @@ function App() {
     }
   }
 
+  if (cargandoSesion) {
+    return (
+      <div className="app-loading">
+        <div className="app-loading-card">
+          <strong>GestiónComercial</strong>
+          <span>Cargando sesión...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (!usuarioActual) {
+    return <Login onLogin={setUsuarioActual} />;
+  }
+
   return (
-    <MainLayout vistaActiva={vistaActiva} cambiarVista={setVistaActiva}>
+    <MainLayout
+      vistaActiva={vistaActiva}
+      cambiarVista={setVistaActiva}
+      usuarioActual={usuarioActual}
+      onLogout={cerrarSesion}
+    >
       {renderizarVista()}
     </MainLayout>
   );

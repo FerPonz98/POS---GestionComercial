@@ -81,7 +81,6 @@ version = "0.1.0"
 dependencies = [
  "argon2",
  "log",
- "password-hash",
  "rand_core",
  "rusqlite",
  "serde",

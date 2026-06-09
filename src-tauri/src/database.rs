@@ -1,5 +1,7 @@
-use argon2::{Argon2, PasswordHash, PasswordHasher, PasswordVerifier};
-use password_hash::SaltString;
+use argon2::{
+    password_hash::{PasswordHash, PasswordHasher, PasswordVerifier, SaltString},
+    Argon2,
+};
 use rand_core::OsRng;
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
@@ -61,6 +63,9 @@ pub fn init_db(app: &AppHandle) -> Result<(), String> {
     )
     .ok();
 
+    asegurar_tablas_usuarios_roles_permisos_logs(&conn)?;
+    crear_admin_inicial(&conn)?;
+
     conn.execute_batch(
         "
         ALTER TABLE configuracion_negocio
@@ -68,6 +73,27 @@ pub fn init_db(app: &AppHandle) -> Result<(), String> {
         ",
     )
     .ok();
+    
+    conn.execute_batch(
+        "
+        CREATE TABLE IF NOT EXISTS inventario_items (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            nombre TEXT NOT NULL,
+            descripcion TEXT,
+            codigo TEXT,
+            categoria TEXT,
+            unidad TEXT NOT NULL DEFAULT 'unidad',
+            costo_compra REAL NOT NULL DEFAULT 0,
+            stock_actual REAL NOT NULL DEFAULT 0,
+            stock_minimo REAL NOT NULL DEFAULT 0,
+            imagen TEXT,
+            estado TEXT NOT NULL DEFAULT 'activo',
+            fecha_creacion TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            fecha_actualizacion TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        ",
+    )
+    .map_err(|e| format!("Error creando tabla inventario_items: {}", e))?;
 
     asegurar_tabla_inventario_items(&conn)?;
     conn.execute(
@@ -146,44 +172,8 @@ fn columna_existe(conn: &Connection, tabla: &str, columna: &str) -> Result<bool,
 // USUARIOS / ROLES / PERMISOS / LOGS
 // =========================================================
 
-#[derive(Debug, Serialize)]
-pub struct UsuarioActual {
-    pub id: i64,
-    pub nombre: String,
-    pub usuario: String,
-    pub rol_id: i64,
-    pub rol: String,
-}
-
-#[derive(Debug, Serialize)]
-pub struct Usuario {
-    pub id: i64,
-    pub nombre: String,
-    pub usuario: String,
-    pub rol_id: i64,
-    pub rol: String,
-    pub estado: String,
-    pub ultimo_acceso: Option<String>,
-    pub fecha_creacion: String,
-    pub correo: Option<String>,
-    pub telefono: Option<String>,
-    pub documento: Option<String>,
-    pub cargo: Option<String>,
-    pub observaciones: Option<String>,
-    pub fecha_expiracion: Option<String>,
-}
-
-#[derive(Debug, Serialize)]
-pub struct Rol {
-    pub id: i64,
-    pub nombre: String,
-    pub descripcion: String,
-}
-
-#[derive(Debug, Serialize, Deserialize)]
-pub struct Permiso {
-    pub id: Option<i64>,
-    pub rol_id: i64,
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct PermisoSesion {
     pub modulo: String,
     pub puede_ver: i64,
     pub puede_crear: i64,
@@ -191,107 +181,55 @@ pub struct Permiso {
     pub puede_eliminar: i64,
 }
 
-#[derive(Debug, Deserialize)]
-pub struct UsuarioPayload {
-    pub id: Option<i64>,
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct UsuarioSesion {
+    pub id: i64,
     pub nombre: String,
     pub usuario: String,
-    pub password: Option<String>,
     pub rol_id: i64,
-    pub estado: Option<String>,
-    pub correo: Option<String>,
-    pub telefono: Option<String>,
-    pub documento: Option<String>,
-    pub cargo: Option<String>,
-    pub observaciones: Option<String>,
-    pub fecha_expiracion: Option<String>,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct LoginPayload {
-    pub usuario: String,
-    pub password: String,
+    pub rol_nombre: String,
+    pub permisos: Vec<PermisoSesion>,
 }
 
 fn hash_password(password: &str) -> Result<String, String> {
     let salt = SaltString::generate(&mut OsRng);
+    let argon2 = Argon2::default();
 
-    Argon2::default()
+    argon2
         .hash_password(password.as_bytes(), &salt)
         .map(|hash| hash.to_string())
         .map_err(|e| format!("Error cifrando contraseña: {}", e))
 }
 
-fn verificar_password(password: &str, password_hash: &str) -> Result<bool, String> {
-    let parsed_hash = PasswordHash::new(password_hash).map_err(|e| format!("Hash inválido: {}", e))?;
+fn verificar_password(password: &str, password_hash: &str) -> bool {
+    if password_hash.trim().is_empty() {
+        return false;
+    }
 
-    Ok(Argon2::default()
+    let parsed_hash = match PasswordHash::new(password_hash) {
+        Ok(hash) => hash,
+        Err(_) => return false,
+    };
+
+    Argon2::default()
         .verify_password(password.as_bytes(), &parsed_hash)
-        .is_ok())
+        .is_ok()
 }
 
-fn limpiar_permisos_duplicados(conn: &Connection) -> Result<(), String> {
-    conn.execute(
-        "
-        DELETE FROM permisos
-        WHERE id NOT IN (
-            SELECT MIN(id)
-            FROM permisos
-            GROUP BY rol_id, modulo
-        )
-        ",
-        [],
-    )
-    .map_err(|e| format!("Error limpiando permisos duplicados: {}", e))?;
-
-    Ok(())
-}
-
-fn crear_indice_unico_permisos(conn: &Connection) -> Result<(), String> {
-    conn.execute(
-        "
-        CREATE UNIQUE INDEX IF NOT EXISTS idx_permisos_rol_modulo_unique
-        ON permisos (rol_id, modulo)
-        ",
-        [],
-    )
-    .map_err(|e| format!("Error creando índice único de permisos: {}", e))?;
-
-    Ok(())
-}
-
-fn insertar_permiso_si_no_existe(
+fn registrar_log(
     conn: &Connection,
-    rol_id: i64,
+    usuario_id: Option<i64>,
+    accion: &str,
     modulo: &str,
-    puede_ver: i64,
-    puede_crear: i64,
-    puede_editar: i64,
-    puede_eliminar: i64,
-) -> Result<(), String> {
-    conn.execute(
+    descripcion: &str,
+) {
+    let _ = conn.execute(
         "
-        INSERT OR IGNORE INTO permisos (
-            rol_id,
-            modulo,
-            puede_ver,
-            puede_crear,
-            puede_editar,
-            puede_eliminar
-        ) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+        INSERT INTO logs (usuario_id, accion, modulo, descripcion, fecha)
+        VALUES (?1, ?2, ?3, ?4, CURRENT_TIMESTAMP)
         ",
-        params![
-            rol_id,
-            modulo,
-            puede_ver,
-            puede_crear,
-            puede_editar,
-            puede_eliminar
-        ],
-    )
-    .map_err(|e| format!("Error insertando permiso {}: {}", modulo, e))?;
-
-    Ok(())
+        params![usuario_id, accion, modulo, descripcion],
+    );
 }
 
 fn asegurar_tablas_usuarios_roles_permisos_logs(conn: &Connection) -> Result<(), String> {
@@ -300,7 +238,8 @@ fn asegurar_tablas_usuarios_roles_permisos_logs(conn: &Connection) -> Result<(),
         CREATE TABLE IF NOT EXISTS roles (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             nombre TEXT NOT NULL UNIQUE,
-            descripcion TEXT NOT NULL DEFAULT ''
+            descripcion TEXT,
+            fecha_creacion TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         );
 
         CREATE TABLE IF NOT EXISTS usuarios (
@@ -310,9 +249,15 @@ fn asegurar_tablas_usuarios_roles_permisos_logs(conn: &Connection) -> Result<(),
             password_hash TEXT NOT NULL DEFAULT '',
             rol_id INTEGER NOT NULL DEFAULT 1,
             estado TEXT NOT NULL DEFAULT 'activo',
+            correo TEXT,
+            telefono TEXT,
+            documento TEXT,
+            cargo TEXT,
+            observaciones TEXT,
+            fecha_expiracion TEXT,
             ultimo_acceso TEXT,
             fecha_creacion TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            fecha_actualizacion TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            fecha_actualizacion TEXT,
             FOREIGN KEY (rol_id) REFERENCES roles(id)
         );
 
@@ -333,140 +278,114 @@ fn asegurar_tablas_usuarios_roles_permisos_logs(conn: &Connection) -> Result<(),
             usuario_id INTEGER,
             accion TEXT NOT NULL,
             modulo TEXT NOT NULL,
-            descripcion TEXT NOT NULL,
+            descripcion TEXT,
             fecha TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
         );
         ",
     )
-    .map_err(|e| format!("Error creando tablas usuarios/roles/permisos/logs: {}", e))?;
+    .map_err(|e| format!("Error asegurando tablas de usuarios: {}", e))?;
 
-    if !columna_existe(conn, "usuarios", "correo")? {
-        conn.execute("ALTER TABLE usuarios ADD COLUMN correo TEXT", [])
-            .map_err(|e| format!("Error agregando correo: {}", e))?;
-    }
+    conn.execute_batch("ALTER TABLE usuarios ADD COLUMN password_hash TEXT NOT NULL DEFAULT '';").ok();
+    conn.execute_batch("ALTER TABLE usuarios ADD COLUMN rol_id INTEGER NOT NULL DEFAULT 1;").ok();
+    conn.execute_batch("ALTER TABLE usuarios ADD COLUMN correo TEXT;").ok();
+    conn.execute_batch("ALTER TABLE usuarios ADD COLUMN telefono TEXT;").ok();
+    conn.execute_batch("ALTER TABLE usuarios ADD COLUMN documento TEXT;").ok();
+    conn.execute_batch("ALTER TABLE usuarios ADD COLUMN cargo TEXT;").ok();
+    conn.execute_batch("ALTER TABLE usuarios ADD COLUMN observaciones TEXT;").ok();
+    conn.execute_batch("ALTER TABLE usuarios ADD COLUMN fecha_expiracion TEXT;").ok();
+    conn.execute_batch("ALTER TABLE usuarios ADD COLUMN ultimo_acceso TEXT;").ok();
+    conn.execute_batch("ALTER TABLE usuarios ADD COLUMN fecha_actualizacion TEXT;").ok();
 
-    if !columna_existe(conn, "usuarios", "telefono")? {
-        conn.execute("ALTER TABLE usuarios ADD COLUMN telefono TEXT", [])
-            .map_err(|e| format!("Error agregando telefono: {}", e))?;
-    }
+    conn.execute_batch(
+        "
+        INSERT OR IGNORE INTO roles (id, nombre, descripcion) VALUES
+        (1, 'Administrador', 'Acceso total al sistema'),
+        (2, 'Cajero', 'Acceso a ventas y caja'),
+        (3, 'Inventario', 'Acceso a productos e inventario'),
+        (4, 'Supervisor', 'Acceso a reportes y supervisión');
 
-    if !columna_existe(conn, "usuarios", "documento")? {
-        conn.execute("ALTER TABLE usuarios ADD COLUMN documento TEXT", [])
-            .map_err(|e| format!("Error agregando documento: {}", e))?;
-    }
+        DELETE FROM permisos
+        WHERE id NOT IN (
+            SELECT MIN(id)
+            FROM permisos
+            GROUP BY rol_id, modulo
+        );
 
-    if !columna_existe(conn, "usuarios", "cargo")? {
-        conn.execute("ALTER TABLE usuarios ADD COLUMN cargo TEXT", [])
-            .map_err(|e| format!("Error agregando cargo: {}", e))?;
-    }
-
-    if !columna_existe(conn, "usuarios", "observaciones")? {
-        conn.execute("ALTER TABLE usuarios ADD COLUMN observaciones TEXT", [])
-            .map_err(|e| format!("Error agregando observaciones: {}", e))?;
-    }
-
-    if !columna_existe(conn, "usuarios", "fecha_expiracion")? {
-        conn.execute("ALTER TABLE usuarios ADD COLUMN fecha_expiracion TEXT", [])
-            .map_err(|e| format!("Error agregando fecha_expiracion: {}", e))?;
-    }
-
-    conn.execute(
-        "INSERT OR IGNORE INTO roles (id, nombre, descripcion) VALUES (?1, ?2, ?3)",
-        params![1, "Administrador", "Acceso total al sistema"],
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_permisos_rol_modulo_unique
+        ON permisos(rol_id, modulo);
+        ",
     )
-    .map_err(|e| format!("Error creando rol Administrador: {}", e))?;
+    .map_err(|e| format!("Error preparando roles y permisos: {}", e))?;
 
+    insertar_permiso_si_no_existe(conn, 1, "Dashboard", 1, 1, 1, 1)?;
+    insertar_permiso_si_no_existe(conn, 1, "POS", 1, 1, 1, 1)?;
+    insertar_permiso_si_no_existe(conn, 1, "Productos", 1, 1, 1, 1)?;
+    insertar_permiso_si_no_existe(conn, 1, "Inventario", 1, 1, 1, 1)?;
+    insertar_permiso_si_no_existe(conn, 1, "Caja", 1, 1, 1, 1)?;
+    insertar_permiso_si_no_existe(conn, 1, "Reportes", 1, 1, 1, 1)?;
+    insertar_permiso_si_no_existe(conn, 1, "Usuarios", 1, 1, 1, 1)?;
+    insertar_permiso_si_no_existe(conn, 1, "Configuración", 1, 1, 1, 1)?;
+
+    insertar_permiso_si_no_existe(conn, 2, "Dashboard", 1, 0, 0, 0)?;
+    insertar_permiso_si_no_existe(conn, 2, "POS", 1, 1, 0, 0)?;
+    insertar_permiso_si_no_existe(conn, 2, "Caja", 1, 1, 0, 0)?;
+
+    insertar_permiso_si_no_existe(conn, 3, "Dashboard", 1, 0, 0, 0)?;
+    insertar_permiso_si_no_existe(conn, 3, "Productos", 1, 1, 1, 0)?;
+    insertar_permiso_si_no_existe(conn, 3, "Inventario", 1, 1, 1, 0)?;
+
+    insertar_permiso_si_no_existe(conn, 4, "Dashboard", 1, 0, 0, 0)?;
+    insertar_permiso_si_no_existe(conn, 4, "POS", 1, 0, 0, 0)?;
+    insertar_permiso_si_no_existe(conn, 4, "Caja", 1, 0, 0, 0)?;
+    insertar_permiso_si_no_existe(conn, 4, "Reportes", 1, 1, 0, 0)?;
+
+    Ok(())
+}
+
+fn insertar_permiso_si_no_existe(
+    conn: &Connection,
+    rol_id: i64,
+    modulo: &str,
+    puede_ver: i64,
+    puede_crear: i64,
+    puede_editar: i64,
+    puede_eliminar: i64,
+) -> Result<(), String> {
     conn.execute(
-        "INSERT OR IGNORE INTO roles (id, nombre, descripcion) VALUES (?1, ?2, ?3)",
-        params![2, "Cajero", "Ventas, cobros y caja"],
+        "
+        INSERT INTO permisos (
+            rol_id,
+            modulo,
+            puede_ver,
+            puede_crear,
+            puede_editar,
+            puede_eliminar
+        ) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+        ON CONFLICT(rol_id, modulo) DO UPDATE SET
+            puede_ver = excluded.puede_ver,
+            puede_crear = excluded.puede_crear,
+            puede_editar = excluded.puede_editar,
+            puede_eliminar = excluded.puede_eliminar
+        ",
+        params![rol_id, modulo, puede_ver, puede_crear, puede_editar, puede_eliminar],
     )
-    .map_err(|e| format!("Error creando rol Cajero: {}", e))?;
+    .map_err(|e| format!("Error guardando permiso inicial: {}", e))?;
 
-    conn.execute(
-        "INSERT OR IGNORE INTO roles (id, nombre, descripcion) VALUES (?1, ?2, ?3)",
-        params![3, "Inventario", "Productos, stock e inventario"],
-    )
-    .map_err(|e| format!("Error creando rol Inventario: {}", e))?;
+    Ok(())
+}
 
-    conn.execute(
-        "INSERT OR IGNORE INTO roles (id, nombre, descripcion) VALUES (?1, ?2, ?3)",
-        params![4, "Supervisor", "Reportes, ventas y movimientos"],
-    )
-    .map_err(|e| format!("Error creando rol Supervisor: {}", e))?;
-
-    limpiar_permisos_duplicados(conn)?;
-    crear_indice_unico_permisos(conn)?;
-
-    let permisos_admin = [
-        ("dashboard", 1, 1, 1, 1),
-        ("pos", 1, 1, 1, 1),
-        ("productos", 1, 1, 1, 1),
-        ("inventario", 1, 1, 1, 1),
-        ("caja", 1, 1, 1, 1),
-        ("reportes", 1, 1, 1, 1),
-        ("usuarios", 1, 1, 1, 1),
-        ("configuracion", 1, 1, 1, 1),
-    ];
-
-    for (modulo, ver, crear, editar, eliminar) in permisos_admin {
-        insertar_permiso_si_no_existe(conn, 1, modulo, ver, crear, editar, eliminar)?;
-    }
-
-    let permisos_cajero = [
-        ("dashboard", 1, 0, 0, 0),
-        ("pos", 1, 1, 1, 0),
-        ("productos", 1, 0, 0, 0),
-        ("inventario", 1, 0, 0, 0),
-        ("caja", 1, 1, 1, 0),
-        ("reportes", 0, 0, 0, 0),
-        ("usuarios", 0, 0, 0, 0),
-        ("configuracion", 0, 0, 0, 0),
-    ];
-
-    for (modulo, ver, crear, editar, eliminar) in permisos_cajero {
-        insertar_permiso_si_no_existe(conn, 2, modulo, ver, crear, editar, eliminar)?;
-    }
-
-    let permisos_inventario = [
-        ("dashboard", 1, 0, 0, 0),
-        ("pos", 0, 0, 0, 0),
-        ("productos", 1, 1, 1, 0),
-        ("inventario", 1, 1, 1, 0),
-        ("caja", 0, 0, 0, 0),
-        ("reportes", 0, 0, 0, 0),
-        ("usuarios", 0, 0, 0, 0),
-        ("configuracion", 0, 0, 0, 0),
-    ];
-
-    for (modulo, ver, crear, editar, eliminar) in permisos_inventario {
-        insertar_permiso_si_no_existe(conn, 3, modulo, ver, crear, editar, eliminar)?;
-    }
-
-    let permisos_supervisor = [
-        ("dashboard", 1, 0, 0, 0),
-        ("pos", 1, 0, 0, 0),
-        ("productos", 1, 0, 0, 0),
-        ("inventario", 1, 0, 0, 0),
-        ("caja", 1, 0, 0, 0),
-        ("reportes", 1, 0, 0, 0),
-        ("usuarios", 0, 0, 0, 0),
-        ("configuracion", 0, 0, 0, 0),
-    ];
-
-    for (modulo, ver, crear, editar, eliminar) in permisos_supervisor {
-        insertar_permiso_si_no_existe(conn, 4, modulo, ver, crear, editar, eliminar)?;
-    }
-
-    let existe_admin: i64 = conn
+fn crear_admin_inicial(conn: &Connection) -> Result<(), String> {
+    let existe_admin: Option<i64> = conn
         .query_row(
-            "SELECT COUNT(*) FROM usuarios WHERE usuario = 'admin'",
+            "SELECT id FROM usuarios WHERE usuario = 'admin' LIMIT 1",
             [],
             |row| row.get(0),
         )
-        .map_err(|e| format!("Error verificando admin: {}", e))?;
+        .optional()
+        .map_err(|e| format!("Error revisando admin inicial: {}", e))?;
 
-    if existe_admin == 0 {
+    if existe_admin.is_none() {
         let password_hash = hash_password("admin")?;
 
         conn.execute(
@@ -478,42 +397,61 @@ fn asegurar_tablas_usuarios_roles_permisos_logs(conn: &Connection) -> Result<(),
                 password_hash,
                 rol_id,
                 estado,
+                correo,
+                telefono,
+                documento,
+                cargo,
+                observaciones,
+                fecha_expiracion,
                 fecha_creacion,
                 fecha_actualizacion
-            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+            ) VALUES (
+                1,
+                'Administrador',
+                'admin',
+                ?1,
+                1,
+                'activo',
+                '',
+                '',
+                '',
+                'Administrador del sistema',
+                '',
+                NULL,
+                CURRENT_TIMESTAMP,
+                CURRENT_TIMESTAMP
+            )
             ",
-            params![1, "Administrador", "admin", password_hash, 1, "activo"],
+            params![password_hash],
         )
-        .map_err(|e| format!("Error creando usuario admin: {}", e))?;
-    } else {
-        let password_actual: String = conn
-            .query_row(
-                "SELECT COALESCE(password_hash, '') FROM usuarios WHERE usuario = 'admin' LIMIT 1",
-                [],
-                |row| row.get(0),
-            )
-            .unwrap_or_default();
-
-        if password_actual.trim().is_empty() {
-            let password_hash = hash_password("admin")?;
-
-            conn.execute(
-                "
-                UPDATE usuarios
-                SET password_hash = ?1,
-                    rol_id = 1,
-                    estado = 'activo',
-                    fecha_actualizacion = CURRENT_TIMESTAMP
-                WHERE usuario = 'admin'
-                ",
-                params![password_hash],
-            )
-            .map_err(|e| format!("Error actualizando admin: {}", e))?;
-        }
+        .map_err(|e| format!("Error creando admin inicial: {}", e))?;
     }
 
-    limpiar_permisos_duplicados(conn)?;
-    crear_indice_unico_permisos(conn)?;
+    let hash_actual: Option<String> = conn
+        .query_row(
+            "SELECT password_hash FROM usuarios WHERE usuario = 'admin' LIMIT 1",
+            [],
+            |row| row.get(0),
+        )
+        .optional()
+        .map_err(|e| format!("Error revisando contraseña admin: {}", e))?;
+
+    if hash_actual.unwrap_or_default().trim().is_empty() {
+        let nuevo_hash = hash_password("admin")?;
+
+        conn.execute(
+            "
+            UPDATE usuarios
+            SET password_hash = ?1,
+                rol_id = 1,
+                estado = 'activo',
+                fecha_actualizacion = CURRENT_TIMESTAMP
+            WHERE usuario = 'admin'
+            ",
+            params![nuevo_hash],
+        )
+        .map_err(|e| format!("Error actualizando admin inicial: {}", e))?;
+    }
 
     Ok(())
 }
@@ -542,30 +480,74 @@ pub fn obtener_usuario_actual(app: AppHandle) -> Result<UsuarioActual, String> {
     let conn = get_connection(&app)?;
     asegurar_tablas_usuarios_roles_permisos_logs(&conn)?;
 
-    let usuario = conn
+    registrar_log(
+        &conn,
+        Some(id),
+        "LOGIN_EXITOSO",
+        "Usuarios",
+        "Inicio de sesión correcto.",
+    );
+
+    let permisos = cargar_permisos_rol(&conn, rol_id)?;
+
+    Ok(UsuarioSesion {
+        id,
+        nombre,
+        usuario: usuario_db,
+        rol_id,
+        rol_nombre,
+        permisos,
+    })
+}
+
+#[tauri::command]
+pub fn obtener_usuario_actual(app: AppHandle, usuario_id: i64) -> Result<UsuarioSesion, String> {
+    let conn = get_connection(&app)?;
+
+    let datos = conn
         .query_row(
             "
             SELECT u.id, u.nombre, u.usuario, u.rol_id, r.nombre
             FROM usuarios u
             INNER JOIN roles r ON r.id = u.rol_id
-            WHERE u.estado = 'activo'
-            ORDER BY u.id ASC
+            WHERE u.id = ?1
             LIMIT 1
             ",
-            [],
+            params![usuario_id],
             |row| {
-                Ok(UsuarioActual {
-                    id: row.get(0)?,
-                    nombre: row.get(1)?,
-                    usuario: row.get(2)?,
-                    rol_id: row.get(3)?,
-                    rol: row.get(4)?,
-                })
+                Ok((
+                    row.get::<_, i64>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, String>(2)?,
+                    row.get::<_, i64>(3)?,
+                    row.get::<_, String>(4)?,
+                ))
             },
         )
-        .map_err(|e| format!("Error obteniendo usuario actual: {}", e))?;
+        .optional()
+        .map_err(|e| format!("Error consultando usuario actual: {}", e))?;
 
-    Ok(usuario)
+    let Some((id, nombre, usuario, rol_id, rol_nombre)) = datos else {
+        return Err("No se encontró el usuario actual.".to_string());
+    };
+
+    let permisos = cargar_permisos_rol(&conn, rol_id)?;
+
+    Ok(UsuarioSesion {
+        id,
+        nombre,
+        usuario,
+        rol_id,
+        rol_nombre,
+        permisos,
+    })
+}
+
+#[tauri::command]
+pub fn listar_permisos_rol(app: AppHandle, rol_id: i64) -> Result<Vec<PermisoSesion>, String> {
+    let conn = get_connection(&app)?;
+    asegurar_tablas_usuarios_roles_permisos_logs(&conn)?;
+    cargar_permisos_rol(&conn, rol_id)
 }
 
 #[tauri::command]

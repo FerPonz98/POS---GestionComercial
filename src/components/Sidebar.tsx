@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { invoke } from "@tauri-apps/api/core";
 
 import "./Sidebar.css";
+import type { UsuarioSesion } from "../pages/Login";
 
 export type Vista =
   | "dashboard"
@@ -22,6 +23,8 @@ type MenuItem = {
 type SidebarProps = {
   vistaActiva: Vista;
   cambiarVista: (vista: Vista) => void;
+  usuarioActual: UsuarioSesion;
+  onLogout: () => void;
 };
 
 type ConfiguracionSidebar = {
@@ -29,6 +32,7 @@ type ConfiguracionSidebar = {
   logo?: string | null;
 };
 
+<<<<<<< HEAD
 type UsuarioActual = {
   id: number;
   nombre: string;
@@ -37,6 +41,8 @@ type UsuarioActual = {
   rol: string;
 };
 
+=======
+>>>>>>> feature/Inventario-Login
 /* ===================================================== */
 /* ICONOS LINEALES */
 /* ===================================================== */
@@ -144,13 +150,44 @@ const menuItems: MenuItem[] = [
   },
 ];
 
-function Sidebar({ vistaActiva, cambiarVista }: SidebarProps) {
+function Sidebar({
+  vistaActiva,
+  cambiarVista,
+  usuarioActual,
+  onLogout,
+}: SidebarProps) {
   const [nombreNegocio, setNombreNegocio] = useState("GestiónComercial");
   const [logo, setLogo] = useState<string | null>(null);
+<<<<<<< HEAD
   const [sidebarReducido, setSidebarReducido] = useState(true);
   const [usuarioActual, setUsuarioActual] = useState<UsuarioActual | null>(
     null,
   );
+=======
+  const [sidebarReducido, setSidebarReducido] = useState(false);
+
+  const sidebarTimeoutRef = useRef<number | null>(null);
+
+  function limpiarTimeoutSidebar() {
+    if (sidebarTimeoutRef.current !== null) {
+      window.clearTimeout(sidebarTimeoutRef.current);
+      sidebarTimeoutRef.current = null;
+    }
+  }
+
+  function expandirSidebarPorMouse() {
+    limpiarTimeoutSidebar();
+    setSidebarReducido(false);
+  }
+
+  function reducirSidebarPorMouse() {
+    limpiarTimeoutSidebar();
+
+    sidebarTimeoutRef.current = window.setTimeout(() => {
+      setSidebarReducido(true);
+    }, 250);
+  }
+>>>>>>> feature/Inventario-Login
 
   const sidebarTimeoutRef = useRef<number | null>(null);
 
@@ -187,6 +224,7 @@ function Sidebar({ vistaActiva, cambiarVista }: SidebarProps) {
     }
   }
 
+<<<<<<< HEAD
   async function cargarUsuarioActual() {
     try {
       const data = await invoke<UsuarioActual>("obtener_usuario_actual");
@@ -204,9 +242,10 @@ function Sidebar({ vistaActiva, cambiarVista }: SidebarProps) {
     }
   }
 
+=======
+>>>>>>> feature/Inventario-Login
   useEffect(() => {
     cargarConfiguracionSidebar();
-    cargarUsuarioActual();
 
     window.addEventListener(
       "pos-configuracion-actualizada",
@@ -233,7 +272,7 @@ function Sidebar({ vistaActiva, cambiarVista }: SidebarProps) {
       .toUpperCase() || "GC";
 
   const nombreUsuario = usuarioActual?.nombre || "Administrador";
-  const rolUsuario = usuarioActual?.rol || "Administrador";
+  const rolUsuario = usuarioActual?.rol_nombre || "Administrador";
 
   const inicialesUsuario =
     nombreUsuario
@@ -287,14 +326,20 @@ function Sidebar({ vistaActiva, cambiarVista }: SidebarProps) {
       </nav>
 
       <div className="pos-sidebar-footer">
-        <div className="pos-sidebar-footer-icon">
-          <span>{inicialesUsuario}</span>
+        <div className="pos-sidebar-footer-top">
+          <div className="pos-sidebar-footer-icon">
+            <span>{inicialesUsuario}</span>
+          </div>
+
+          <div className="pos-sidebar-footer-text">
+            <p>{rolUsuario}</p>
+            <strong>{nombreUsuario}</strong>
+          </div>
         </div>
 
-        <div className="pos-sidebar-footer-text">
-          <p>{rolUsuario}</p>
-          <strong>{nombreUsuario}</strong>
-        </div>
+        <button type="button" className="pos-sidebar-logout" onClick={onLogout}>
+          Cerrar sesión
+        </button>
       </div>
     </aside>
   );
