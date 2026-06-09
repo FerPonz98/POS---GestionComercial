@@ -266,15 +266,6 @@ function Configuracion() {
           <h1>Datos del negocio</h1>
           <p>Personaliza la información principal del sistema.</p>
         </div>
-
-        <button
-          type="button"
-          className="config-btn-primary"
-          onClick={guardarConfiguracion}
-          disabled={guardando || cargando}
-        >
-          {guardando ? "Guardando..." : "Guardar cambios"}
-        </button>
       </header>
 
       {cargando ? (
